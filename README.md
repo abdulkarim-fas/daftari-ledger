@@ -7,6 +7,10 @@
 An Arabic-first, privacy-friendly personal-finance ledger built with React,
 TypeScript and Vite. All data stays in the browser via `localStorage`.
 
+> بُني هذا المشروع بمساعدة الذكاء الاصطناعي (Muse).
+>
+> This project was built with the help of AI (Muse).
+
 ## المزايا
 
 - **ميزانية المصروفات اليومية**: المتراكم، المتبقي، والمسموح التقريبي لكل يوم متبقٍ في الشهر.
