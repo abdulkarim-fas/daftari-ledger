@@ -419,7 +419,7 @@ function Donut({
           y="86"
           textAnchor="middle"
           className="donut-total"
-          textLength={Math.min(108, money(total).length * 11)}
+          textLength={Math.min(100, money(total).length * 9)}
           lengthAdjust="spacingAndGlyphs"
         >
           {money(total)}
