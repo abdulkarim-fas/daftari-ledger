@@ -237,3 +237,18 @@ footer {
 .field-help { display: block; font-weight: 400; font-size: 0.85rem; margin-top: 6px; }
 .about-list { padding-inline-start: 1.2rem; display: grid; gap: 6px; }
 a { color: var(--accent); }
+
+/* Mobile overflow guard: nothing may widen the page beyond the viewport */
+html, body { overflow-x: hidden; max-width: 100%; }
+.shell { width: 100%; }
+.grid > *, .stack > *, .form-grid > * { min-width: 0; }
+.card { min-width: 0; overflow-wrap: break-word; }
+.hero, .tabs { width: 100%; }
+.legend li { grid-template-columns: 14px minmax(0, 1fr) auto; }
+.summary div, .list-row, .row-between { min-width: 0; }
+.summary dd, .legend strong { white-space: nowrap; }
+input, select, textarea { min-width: 0; }
+@media (max-width: 760px) {
+  .month-picker { min-width: 0; width: 100%; }
+  .donut-wrap { grid-template-columns: minmax(0, 1fr); }
+}
