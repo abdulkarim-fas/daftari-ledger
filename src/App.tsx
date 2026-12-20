@@ -245,6 +245,14 @@ const STRINGS = {
     aboutFeedback: 'للاقتراحات والشكاوي، افتح بلاغًا في GitHub Issues:',
     aboutVersion: (version: string) => `الإصدار ${version}`,
     tourButton: 'جولة تعريفية',
+    installApp: 'ثبّت التطبيق',
+    installTitle: 'تثبيت دفتري كتطبيق',
+    installIntro: 'التثبيت مجاني وبدون متجر تطبيقات: بيصير عندك أيقونة دفتري على الشاشة الرئيسية، ويفتح كتطبيق ويشتغل بدون إنترنت، وتقدر تشارك له رسائل البنك من جوالك.',
+    installAndroid: 'أندرويد (Chrome): اضغط زر «ثبّت التطبيق» أعلى الصفحة إن ظهر لك خيار التثبيت، أو من قائمة النقاط الثلاث ⋮ اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»، ثم أكّد.',
+    installIos: 'آيفون (Safari): اضغط زر المشاركة ⎙ أسفل الشاشة، ثم «إضافة إلى الشاشة الرئيسية»، ثم «إضافة».',
+    installDesktop: 'اللابتوب (Chrome أو Edge): اضغط أيقونة التثبيت في شريط العنوان، أو من قائمة المتصفح اختر «تثبيت دفتري».',
+    installInstalled: 'دفتري مثبّت عندك كتطبيق أصلًا ✅',
+    close: 'إغلاق',
     tourSkip: 'تخطي الجولة',
     tourBack: 'السابق',
     tourNext: 'التالي',
@@ -298,7 +306,7 @@ const STRINGS = {
         tab: 'about',
         icon: 'ℹ️',
         title: 'تبويب: عنا — وخلصنا!',
-        body: 'هنا شرح المزايا والخصوصية وروابط المشروع المفتوح المصدر على GitHub وصفحة الاقتراحات والشكاوي. وتقدر تثبّت دفتري كتطبيق على جوالك من متصفحك ويشتغل بدون إنترنت، وتشارك له رسائل البنك من جوالك. الحين اختر: تبدأ من الصفر ببياناتك، أو تجرب بيانات تجريبية وهمية تشوف فيها الموقع مليانًا.',
+        body: 'هنا شرح المزايا والخصوصية وروابط المشروع المفتوح المصدر على GitHub وصفحة الاقتراحات والشكاوي. وتقدر تثبّت دفتري كتطبيق على جوالك من زر «📲 ثبّت التطبيق» أعلى الصفحة ويشتغل بدون إنترنت، وتشارك له رسائل البنك من جوالك. الحين اختر: تبدأ من الصفر ببياناتك، أو تجرب بيانات تجريبية وهمية تشوف فيها الموقع مليانًا.',
       },
     ],
   },
@@ -526,6 +534,14 @@ const STRINGS = {
     aboutFeedback: 'For suggestions and complaints, open an issue on GitHub Issues:',
     aboutVersion: (version: string) => `Version ${version}`,
     tourButton: 'Guided tour',
+    installApp: 'Install app',
+    installTitle: 'Install Daftari as an app',
+    installIntro: 'Installing is free and needs no app store: you get a Daftari icon on your home screen, it opens like an app, works offline, and you can share bank messages into it from your phone.',
+    installAndroid: 'Android (Chrome): tap the “Install app” button at the top of the page if an install prompt appears, or open the ⋮ menu and choose “Install app” or “Add to Home screen”, then confirm.',
+    installIos: 'iPhone (Safari): tap the Share button ⎙ at the bottom, then “Add to Home Screen”, then “Add”.',
+    installDesktop: 'Desktop (Chrome or Edge): click the install icon in the address bar, or choose “Install Daftari” from the browser menu.',
+    installInstalled: 'Daftari is already installed as an app ✅',
+    close: 'Close',
     tourSkip: 'Skip tour',
     tourBack: 'Back',
     tourNext: 'Next',
@@ -579,7 +595,7 @@ const STRINGS = {
         tab: 'about',
         icon: 'ℹ️',
         title: 'Tab: About — that’s the tour!',
-        body: 'Here are the features, privacy notes, and links to the open-source project on GitHub and the feedback page. You can install Daftari as an app on your phone and use it offline, and share bank messages into it. Now choose: start from scratch with your own data, or try fictional demo data to see the site full.',
+        body: 'Here are the features, privacy notes, and links to the open-source project on GitHub and the feedback page. You can install Daftari as an app on your phone from the “📲 Install app” button at the top and use it offline, and share bank messages into it. Now choose: start from scratch with your own data, or try fictional demo data to see the site full.',
       },
     ],
   },
@@ -793,6 +809,47 @@ export default function App() {
       return false;
     }
   });
+
+  const [installPrompt, setInstallPrompt] = useState<{
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: string }>;
+  } | null>(null);
+  const [installHelpOpen, setInstallHelpOpen] = useState(false);
+  const [isInstalled, setIsInstalled] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      (window.matchMedia('(display-mode: standalone)').matches ||
+        (window.navigator as { standalone?: boolean }).standalone === true),
+  );
+
+  useEffect(() => {
+    const onBeforeInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as never);
+    };
+    const onInstalled = () => {
+      setIsInstalled(true);
+      setInstallPrompt(null);
+      setInstallHelpOpen(false);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const installApp = async () => {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === 'accepted') setInstallPrompt(null);
+      else setInstallHelpOpen(true);
+    } else {
+      setInstallHelpOpen(true);
+    }
+  };
 
   const closeTour = () => {
     setTourOpen(false);
@@ -1122,6 +1179,11 @@ export default function App() {
         </div>
         <div className="hero-actions">
           <div className="hero-toggles">
+            {!isInstalled && (
+              <button type="button" className="lang-toggle install-toggle" onClick={installApp}>
+                {`📲 ${t.installApp}`}
+              </button>
+            )}
             <button
               type="button"
               className="lang-toggle"
@@ -1618,6 +1680,15 @@ export default function App() {
                 github.com/abdulkarim-fas/daftari-ledger/issues
               </a>
             </p>
+            {isInstalled ? (
+              <p>{t.installInstalled}</p>
+            ) : (
+              <p>
+                <button type="button" className="primary" onClick={installApp}>
+                  {`📲 ${t.installApp}`}
+                </button>
+              </p>
+            )}
             <p className="muted">{t.aboutVersion('1.1.0')}</p>
           </article>
         </section>
@@ -1678,6 +1749,27 @@ export default function App() {
                   </button>
                 </>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {installHelpOpen && (
+        <div className="tour-overlay">
+          <div className="tour-card" role="dialog" aria-modal="true" aria-label={t.installTitle}>
+            <button type="button" className="tour-skip" onClick={() => setInstallHelpOpen(false)}>
+              {t.close} ✕
+            </button>
+            <div className="tour-icon" aria-hidden="true">📲</div>
+            <h2>{t.installTitle}</h2>
+            <p>{t.installIntro}</p>
+            <p>{t.installAndroid}</p>
+            <p>{t.installIos}</p>
+            <p>{t.installDesktop}</p>
+            <div className="actions wrap tour-actions">
+              <button type="button" className="primary" autoFocus onClick={() => setInstallHelpOpen(false)}>
+                {t.close}
+              </button>
             </div>
           </div>
         </div>
