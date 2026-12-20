@@ -215,14 +215,23 @@ footer {
 .alert-warning { background: var(--warning-bg); border-color: var(--warning-border); color: var(--text); }
 .alert-danger { background: var(--warning-bg); border-color: var(--danger); color: var(--danger); }
 
-/* Daily spending chart */
-.day-chart { display: flex; gap: 3px; align-items: stretch; height: 150px; }
-.day-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+/* Daily spending chart: wider than the card, drag/scroll horizontally */
+.day-chart-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  cursor: grab;
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+}
+.day-chart-scroll:active { cursor: grabbing; }
+.day-chart { display: flex; gap: 6px; align-items: stretch; height: 170px; width: max-content; min-width: 100%; }
+.day-col { flex: 0 0 36px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .day-bar-wrap { flex: 1; width: 100%; display: flex; align-items: flex-end; }
-.day-bar { width: 100%; min-height: 2px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.day-bar { width: 100%; min-height: 3px; background: var(--accent); border-radius: 5px 5px 0 0; }
 .day-bar.over { background: var(--danger); }
 .day-bar.today { outline: 2px solid var(--text); outline-offset: 1px; }
-.day-num { font-size: 0.65rem; color: var(--muted); }
+.day-num { font-size: 0.9rem; color: var(--muted); }
 .day-num.today { color: var(--text); font-weight: 800; }
 .chart-legend { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 0; }
 .chart-legend .dot { display: inline-block; }

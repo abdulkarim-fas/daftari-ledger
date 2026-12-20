@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CURRENCIES } from './types';
 import type {
   Currency,
@@ -653,6 +653,7 @@ export default function App() {
     dueDay: '',
     note: '',
   });
+  const chartDrag = useRef<{ startX: number; startScroll: number } | null>(null);
 
   useEffect(() => saveState(state), [state]);
 
@@ -1007,6 +1008,28 @@ export default function App() {
           </article>
           <article className="card span-2">
             <h2>{t.dailyChart}</h2>
+            <div
+              className="day-chart-scroll"
+              onPointerDown={(event) => {
+                if (event.pointerType !== 'mouse') return;
+                chartDrag.current = {
+                  startX: event.clientX,
+                  startScroll: event.currentTarget.scrollLeft,
+                };
+                event.currentTarget.setPointerCapture(event.pointerId);
+              }}
+              onPointerMove={(event) => {
+                if (!chartDrag.current) return;
+                event.currentTarget.scrollLeft =
+                  chartDrag.current.startScroll - (event.clientX - chartDrag.current.startX);
+              }}
+              onPointerUp={() => {
+                chartDrag.current = null;
+              }}
+              onPointerCancel={() => {
+                chartDrag.current = null;
+              }}
+            >
             <div className="day-chart" role="img" aria-label={t.dailyChartAria}>
               {dailyTotals.map((value, index) => {
                 const day = index + 1;
@@ -1024,6 +1047,7 @@ export default function App() {
                   </div>
                 );
               })}
+            </div>
             </div>
             <p className="muted chart-legend">
               <span className="dot" style={{ background: 'var(--accent)' }} /> {t.kind.daily}
