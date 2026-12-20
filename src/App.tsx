@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { CURRENCIES } from './types';
 import type {
+  Currency,
   DebtEntryType,
   LedgerState,
   MonthlyEntryType,
@@ -16,7 +18,7 @@ import {
 } from './lib/ledger';
 import { defaultState, demoState, loadState, newId, saveState } from './lib/storage';
 
-type Tab = 'overview' | 'transactions' | 'debts' | 'obligations' | 'goals' | 'settings';
+type Tab = 'overview' | 'transactions' | 'debts' | 'obligations' | 'goals' | 'settings' | 'about';
 type Lang = 'ar' | 'en';
 type Theme = 'light' | 'dark';
 
@@ -37,6 +39,7 @@ const STRINGS = {
       obligations: 'الالتزامات',
       goals: 'الأهداف الشهرية',
       settings: 'الإعدادات والبيانات',
+      about: 'عنا',
     } as Record<Tab, string>,
     kind: {
       daily: 'مصروفات يومية',
@@ -152,7 +155,7 @@ const STRINGS = {
       savingsTarget: 'هدف الادخار',
       charityTarget: 'هدف الصدقة',
       reviewThreshold: 'حد مراجعة العمليات',
-    } as Record<keyof LedgerState['settings'], string>,
+    } as Record<Exclude<keyof LedgerState['settings'], 'currency'>, string>,
     settingsPlaceholder: 'مثال: 1000',
     yourData: 'بياناتك',
     dataHelp:
@@ -177,6 +180,63 @@ const STRINGS = {
     msgBackupInvalid: 'ملف النسخة الاحتياطية غير صالح.',
     confirmLoadDemo: 'استبدال بياناتك الحالية ببيانات تجريبية وهمية؟',
     confirmReset: 'حذف كل بيانات الدفتر من هذا المتصفح؟',
+    dailyChart: 'مصروف كل يوم',
+    dailyChartAria: 'رسم بياني لمصروفات كل يوم في الشهر',
+    today: 'اليوم',
+    overAllowanceDay: 'تجاوز المسموح اليومي',
+    budgetWarning: (spent: string, budget: string, percent: number) =>
+      `تنبيه: صرفت ${spent} من ميزانيتك ${budget} (${percent}٪). قرّبت من الحد.`,
+    budgetExceeded: (spent: string, budget: string, over: string) =>
+      `تجاوزت الميزانية: صرفت ${spent} من ${budget}، بزيادة ${over}.`,
+    searchTransactions: 'بحث في العمليات',
+    searchPlaceholder: 'ابحث بالعنوان أو التصنيف أو الملاحظة أو اسم الشخص…',
+    allKinds: 'كل الأنواع',
+    filterByKind: 'فلترة حسب النوع',
+    noMatchingTransactions: 'لا توجد عمليات مطابقة للبحث أو الفلتر.',
+    repeat: 'تكرار',
+    msgTxRepeated: 'تم تكرار العملية بتاريخ اليوم.',
+    upcomingObligations: 'التزامات قريبة',
+    obligationDueIn: (days: number) =>
+      days === 0 ? 'يستحق اليوم' : days === 1 ? 'يستحق غدًا' : `يستحق بعد ${days} أيام`,
+    vsPreviousMonth: 'مقارنة بالشهر الماضي',
+    momSummary: (current: string, previous: string, diff: string, percent: string) =>
+      `هذا الشهر ${current} — الشهر الماضي ${previous} — الفرق ${diff} (${percent})`,
+    momNoPrevious: 'لا توجد مصروفات يومية في الشهر الماضي للمقارنة.',
+    presetCategories: ['مقاهي', 'مطاعم', 'سيارة/بنزين', 'تسوق', 'صحة', 'ترفيه', 'تعليم', 'أخرى'],
+    currency: 'العملة',
+    currencyNames: {
+      SAR: 'ريال سعودي (SAR)',
+      USD: 'دولار أمريكي (USD)',
+      EUR: 'يورو (EUR)',
+      AED: 'درهم إماراتي (AED)',
+      KWD: 'دينار كويتي (KWD)',
+      QAR: 'ريال قطري (QAR)',
+      EGP: 'جنيه مصري (EGP)',
+    } as Record<Currency, string>,
+    currencyHelp: 'تغيّر عملة العرض فقط؛ المبالغ المسجلة لا تُحوَّل.',
+    shareHint:
+      'تقدر أيضًا تشارك نص رسالة أو إشعار بنكي من جوالك إلى «دفتري» بعد تثبيته كتطبيق، وبيظهر هنا جاهزًا للتحليل — أو الصقه يدويًا.',
+    aboutTitle: 'عنا',
+    aboutIntro:
+      '«دفتري» دفتر مصروفات شخصي بالعربية والإنجليزية: ميزانية مصروفات يومية، التزامات شهرية، ديون وتقسيم مدفوع مشترك، وأهداف استثمار وادخار وصدقة، مع ملخص شهري ورسم بياني يومي.',
+    aboutFeaturesTitle: 'المزايا',
+    aboutFeatures: [
+      'ميزانية يومية مع تنبيه عند الاقتراب من الحد أو تجاوزه',
+      'تصنيف العمليات وقائمة مراجعة للعمليات الكبيرة والتحويلات',
+      'لصق أو مشاركة رسالة خصم بنكية وتحليلها محليًا',
+      'ديون بأرصدة لكل شخص وتقسيم المدفوع المشترك',
+      'التزامات شهرية مع تذكير قبل الاستحقاق',
+      'أهداف استثمار وادخار وصدقة بمجاميع تراكمية',
+      'بحث وفلترة وتكرار العمليات وتصدير CSV ونسخة احتياطية JSON',
+      'عربي/English، نمط ليلي، يعمل كتطبيق قابل للتثبيت وبدون إنترنت',
+    ],
+    aboutPrivacyTitle: 'الخصوصية',
+    aboutPrivacy:
+      'بياناتك محفوظة محليًا في متصفحك فقط (localStorage). لا يوجد حساب ولا خادم ولا تتبع ولا إرسال لأي معلومة للخارج. خذ نسخة احتياطية JSON قبل مسح بيانات المتصفح أو تغيير الجهاز.',
+    aboutAi: 'بُني هذا المشروع بمساعدة الذكاء الاصطناعي (Muse).',
+    aboutOpenSource: 'المشروع مفتوح المصدر على GitHub:',
+    aboutFeedback: 'للاقتراحات والشكاوي، افتح بلاغًا في GitHub Issues:',
+    aboutVersion: (version: string) => `الإصدار ${version}`,
   },
   en: {
     appName: 'Daftari',
@@ -194,6 +254,7 @@ const STRINGS = {
       obligations: 'Obligations',
       goals: 'Monthly goals',
       settings: 'Settings & data',
+      about: 'About',
     } as Record<Tab, string>,
     kind: {
       daily: 'Daily expenses',
@@ -311,7 +372,7 @@ const STRINGS = {
       savingsTarget: 'Savings target',
       charityTarget: 'Charity target',
       reviewThreshold: 'Transaction review threshold',
-    } as Record<keyof LedgerState['settings'], string>,
+    } as Record<Exclude<keyof LedgerState['settings'], 'currency'>, string>,
     settingsPlaceholder: 'Example: 1000',
     yourData: 'Your data',
     dataHelp:
@@ -338,6 +399,63 @@ const STRINGS = {
     msgBackupInvalid: 'The backup file is invalid.',
     confirmLoadDemo: 'Replace your current data with fake demo data?',
     confirmReset: 'Delete all ledger data from this browser?',
+    dailyChart: 'Spending per day',
+    dailyChartAria: 'Bar chart of daily spending this month',
+    today: 'Today',
+    overAllowanceDay: 'Over the daily allowance',
+    budgetWarning: (spent: string, budget: string, percent: number) =>
+      `Heads up: you spent ${spent} of your ${budget} budget (${percent}%). You are close to the limit.`,
+    budgetExceeded: (spent: string, budget: string, over: string) =>
+      `Budget exceeded: you spent ${spent} of ${budget}, over by ${over}.`,
+    searchTransactions: 'Search transactions',
+    searchPlaceholder: 'Search by title, category, note or person…',
+    allKinds: 'All types',
+    filterByKind: 'Filter by type',
+    noMatchingTransactions: 'No transactions match the search or filter.',
+    repeat: 'Repeat',
+    msgTxRepeated: 'Transaction repeated with today’s date.',
+    upcomingObligations: 'Upcoming obligations',
+    obligationDueIn: (days: number) =>
+      days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `Due in ${days} days`,
+    vsPreviousMonth: 'Compared with last month',
+    momSummary: (current: string, previous: string, diff: string, percent: string) =>
+      `This month ${current} — last month ${previous} — difference ${diff} (${percent})`,
+    momNoPrevious: 'No daily spending last month to compare with.',
+    presetCategories: ['Cafés', 'Restaurants', 'Car/petrol', 'Shopping', 'Health', 'Entertainment', 'Education', 'Other'],
+    currency: 'Currency',
+    currencyNames: {
+      SAR: 'Saudi riyal (SAR)',
+      USD: 'US dollar (USD)',
+      EUR: 'Euro (EUR)',
+      AED: 'UAE dirham (AED)',
+      KWD: 'Kuwaiti dinar (KWD)',
+      QAR: 'Qatari riyal (QAR)',
+      EGP: 'Egyptian pound (EGP)',
+    } as Record<Currency, string>,
+    currencyHelp: 'Changes the display currency only; recorded amounts are not converted.',
+    shareHint:
+      'You can also share a bank SMS/notification text from your phone into Daftari once it is installed as an app, and it will appear here ready to analyze — or paste it manually.',
+    aboutTitle: 'About',
+    aboutIntro:
+      'Daftari is a personal-finance ledger in Arabic and English: a daily-expenses budget, monthly obligations, debts with shared-payment splitting, and investment, savings and charity goals, with a monthly summary and a per-day chart.',
+    aboutFeaturesTitle: 'Features',
+    aboutFeatures: [
+      'Daily budget with alerts as you approach or exceed the limit',
+      'Transaction classification with a review list for large spends and transfers',
+      'Paste or share a bank debit message and analyze it locally',
+      'Per-person debt balances and shared-payment splitting',
+      'Monthly obligations with due-date reminders',
+      'Investment, savings and charity goals with cumulative totals',
+      'Search, filtering, repeating transactions, CSV export and JSON backup',
+      'Arabic/English, dark mode, installable as an app and works offline',
+    ],
+    aboutPrivacyTitle: 'Privacy',
+    aboutPrivacy:
+      'Your data is stored locally in your browser only (localStorage). There is no account, no server, no tracking, and nothing is sent anywhere. Take a JSON backup before clearing your browser data or switching devices.',
+    aboutAi: 'This project was built with the help of AI (Muse).',
+    aboutOpenSource: 'The project is open source on GitHub:',
+    aboutFeedback: 'For suggestions and complaints, open an issue on GitHub Issues:',
+    aboutVersion: (version: string) => `Version ${version}`,
   },
 };
 
@@ -364,11 +482,11 @@ const loadTheme = (): Theme => {
 const Req = ({ label }: { label: string }) => <span className="req">{label}</span>;
 
 const makeMoney =
-  (lang: Lang) =>
+  (lang: Lang, currency: Currency) =>
   (value: number): string =>
     new Intl.NumberFormat(lang === 'ar' ? 'ar-SA-u-nu-latn' : 'en-US', {
       style: 'currency',
-      currency: 'SAR',
+      currency,
       maximumFractionDigits: 2,
     }).format(value);
 
@@ -499,13 +617,18 @@ export default function App() {
   const [lang, setLang] = useState<Lang>(loadLang);
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const t: Strings = STRINGS[lang];
-  const money = useMemo(() => makeMoney(lang), [lang]);
   const [state, setState] = useState<LedgerState>(loadState);
+  const money = useMemo(
+    () => makeMoney(lang, state.settings.currency),
+    [lang, state.settings.currency],
+  );
   const [tab, setTab] = useState<Tab>('overview');
   const [month, setMonth] = useState(todayString().slice(0, 7));
   const [txForm, setTxForm] = useState(emptyTxForm);
   const [editingTxId, setEditingTxId] = useState<string | null>(null);
   const [bankText, setBankText] = useState('');
+  const [txSearch, setTxSearch] = useState('');
+  const [txKindFilter, setTxKindFilter] = useState<'all' | TransactionKind>('all');
   const [message, setMessage] = useState('');
   const [debtForm, setDebtForm] = useState({
     date: todayString(),
@@ -547,6 +670,23 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
+  // Web Share Target: a bank SMS/notification shared into the installed app
+  // arrives as ?title=&text=&url= — prefill the paste box, then clean the URL.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const shared = [params.get('title'), params.get('text'), params.get('url')]
+      .filter(Boolean)
+      .join('\n')
+      .trim();
+    if (shared) {
+      setBankText(shared);
+      setTab('transactions');
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    // Run once on load only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const toggleTheme = () => {
     const next: Theme = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
@@ -578,6 +718,67 @@ export default function App() {
     ? daysInMonth - Number(todayString().slice(8, 10)) + 1
     : daysInMonth;
   const dailyAllowance = remainingDays > 0 ? remainingBudget / remainingDays : 0;
+
+  // Per-day daily-expense totals for the chart (owner amount, confirmed only).
+  const dailyTotals = useMemo(() => {
+    const days = Array.from({ length: daysInMonth }, () => 0);
+    for (const tx of state.transactions) {
+      if (tx.kind !== 'daily' || tx.status !== 'confirmed') continue;
+      if (!tx.date.startsWith(month)) continue;
+      const day = Number(tx.date.slice(8, 10));
+      if (day >= 1 && day <= daysInMonth) days[day - 1] += ownerAmount(tx);
+    }
+    return days;
+  }, [state.transactions, month, daysInMonth]);
+  const maxDailyTotal = Math.max(...dailyTotals, 0);
+  const todayDay = isCurrentMonth ? Number(todayString().slice(8, 10)) : null;
+  const allowancePerDay =
+    state.settings.dailyBudget > 0 ? state.settings.dailyBudget / daysInMonth : 0;
+
+  const budgetPercent =
+    state.settings.dailyBudget > 0
+      ? Math.round((totals.daily / state.settings.dailyBudget) * 100)
+      : 0;
+
+  const previousMonth = useMemo(() => {
+    const [y, m] = month.split('-').map(Number);
+    const prev = new Date(y, m - 2, 1);
+    return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+  }, [month]);
+  const previousDaily = useMemo(
+    () => monthTotals(state.transactions, previousMonth).daily,
+    [state.transactions, previousMonth],
+  );
+  const momDiff = totals.daily - previousDaily;
+  const momPercent =
+    previousDaily > 0
+      ? `${momDiff >= 0 ? '+' : ''}${Math.round((momDiff / previousDaily) * 100)}%`
+      : '—';
+
+  // Active obligations due today or within the next 3 days (current month only).
+  const upcomingObligations = useMemo(() => {
+    if (!isCurrentMonth) return [];
+    const today = Number(todayString().slice(8, 10));
+    return state.obligations
+      .filter((item) => item.active && item.dueDay !== null)
+      .map((item) => {
+        let diff = (item.dueDay as number) - today;
+        if (diff < 0) diff += daysInMonth;
+        return { item, diff };
+      })
+      .filter(({ diff }) => diff <= 3)
+      .sort((a, b) => a.diff - b.diff);
+  }, [state.obligations, isCurrentMonth, daysInMonth]);
+
+  const visibleTransactions = monthTransactions.filter((tx) => {
+    if (txKindFilter !== 'all' && tx.kind !== txKindFilter) return false;
+    const query = txSearch.trim().toLowerCase();
+    if (!query) return true;
+    return [tx.title, tx.category, tx.note, tx.splitPerson ?? '']
+      .join(' ')
+      .toLowerCase()
+      .includes(query);
+  });
 
   const segments = [
     { label: t.kind.daily, value: totals.daily, color: '#0f766e' },
@@ -652,6 +853,14 @@ export default function App() {
     }));
   };
 
+  const repeatTransaction = (tx: Transaction) => {
+    setState((current) => ({
+      ...current,
+      transactions: [{ ...tx, id: newId(), date: todayString() }, ...current.transactions],
+    }));
+    setMessage(t.msgTxRepeated);
+  };
+
   const classify = (tx: Transaction, kind: TransactionKind) => {
     let splitPerson = tx.splitPerson;
     if (kind === 'debt' && !splitPerson) {
@@ -699,7 +908,10 @@ export default function App() {
       if (!parsed.settings || !Array.isArray(parsed.transactions)) {
         throw new Error('invalid');
       }
-      setState({ ...defaultState(), ...parsed });
+      const fallback = defaultState();
+      const settings = { ...fallback.settings, ...parsed.settings };
+      if (!CURRENCIES.includes(settings.currency)) settings.currency = 'SAR';
+      setState({ ...fallback, ...parsed, settings });
       setMessage(t.msgBackupImported);
     } catch {
       setMessage(t.msgBackupInvalid);
@@ -743,7 +955,7 @@ export default function App() {
 
       <nav className="tabs" aria-label={t.tabsAria}>
         {(
-          ['overview', 'transactions', 'debts', 'obligations', 'goals', 'settings'] as Tab[]
+          ['overview', 'transactions', 'debts', 'obligations', 'goals', 'settings', 'about'] as Tab[]
         ).map((value) => (
           <button
             key={value}
@@ -762,9 +974,68 @@ export default function App() {
 
       {tab === 'overview' && (
         <section className="grid">
+          {state.settings.dailyBudget > 0 && totals.daily >= state.settings.dailyBudget ? (
+            <p className="alert alert-danger span-2" role="alert">
+              {t.budgetExceeded(
+                money(totals.daily),
+                money(state.settings.dailyBudget),
+                money(totals.daily - state.settings.dailyBudget),
+              )}
+            </p>
+          ) : state.settings.dailyBudget > 0 && budgetPercent >= 80 ? (
+            <p className="alert alert-warning span-2" role="alert">
+              {t.budgetWarning(money(totals.daily), money(state.settings.dailyBudget), budgetPercent)}
+            </p>
+          ) : null}
+          {upcomingObligations.length > 0 && (
+            <article className="card warning-card span-2">
+              <h2>{t.upcomingObligations}</h2>
+              {upcomingObligations.map(({ item, diff }) => (
+                <div className="list-row" key={item.id}>
+                  <div>
+                    <strong>{item.name}</strong>
+                    <span>{t.obligationDueIn(diff)} — {t.dayOfMonth(item.dueDay as number)}</span>
+                  </div>
+                  <strong>{money(item.amount)}</strong>
+                </div>
+              ))}
+            </article>
+          )}
           <article className="card span-2">
             <h2>{t.monthDistribution}</h2>
             <Donut segments={segments} money={money} ariaLabel={t.donutAria} caption={t.donutCaption} />
+          </article>
+          <article className="card span-2">
+            <h2>{t.dailyChart}</h2>
+            <div className="day-chart" role="img" aria-label={t.dailyChartAria}>
+              {dailyTotals.map((value, index) => {
+                const day = index + 1;
+                const height = maxDailyTotal > 0 ? Math.max(2, (value / maxDailyTotal) * 100) : 2;
+                const over = allowancePerDay > 0 && value > allowancePerDay;
+                return (
+                  <div className="day-col" key={day} title={`${day}: ${money(value)}`}>
+                    <div className="day-bar-wrap">
+                      <div
+                        className={`day-bar${over ? ' over' : ''}${day === todayDay ? ' today' : ''}`}
+                        style={{ height: `${height}%` }}
+                      />
+                    </div>
+                    <span className={day === todayDay ? 'day-num today' : 'day-num'}>{day}</span>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="muted chart-legend">
+              <span className="dot" style={{ background: 'var(--accent)' }} /> {t.kind.daily}
+              {' · '}
+              <span className="dot" style={{ background: 'var(--danger)' }} /> {t.overAllowanceDay}
+              {todayDay !== null && (
+                <>
+                  {' · '}
+                  <strong>{t.today}: {todayDay}</strong>
+                </>
+              )}
+            </p>
           </article>
           <article className="card">
             <h2>{t.dailyBudgetTitle}</h2>
@@ -788,6 +1059,19 @@ export default function App() {
               <div><dt>{t.internalTransfers}</dt><dd>{money(totals.internal)}</dd></div>
               <div><dt>{t.paidForOthers}</dt><dd>{money(totals.debtPaidForOthers)}</dd></div>
               <div><dt>{t.awaitingClassification}</dt><dd>{t.transactionsCount(totals.reviewCount, money(totals.reviewAmount))}</dd></div>
+              <div>
+                <dt>{t.vsPreviousMonth}</dt>
+                <dd>
+                  {previousDaily > 0
+                    ? t.momSummary(
+                        money(totals.daily),
+                        money(previousDaily),
+                        `${momDiff >= 0 ? '+' : '−'}${money(Math.abs(momDiff))}`,
+                        momPercent,
+                      )
+                    : t.momNoPrevious}
+                </dd>
+              </div>
             </dl>
           </article>
           <article className="card span-2">
@@ -812,7 +1096,24 @@ export default function App() {
                   {(Object.entries(t.kind) as [TransactionKind, string][]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
-              <label>{t.category}<input value={txForm.category} onChange={(e) => setTxForm({ ...txForm, category: e.target.value })} placeholder={t.categoryPlaceholder} /></label>
+              <label>{t.category}
+                <input list="preset-categories" value={txForm.category} onChange={(e) => setTxForm({ ...txForm, category: e.target.value })} placeholder={t.categoryPlaceholder} />
+                <datalist id="preset-categories">
+                  {t.presetCategories.map((category) => <option key={category} value={category} />)}
+                </datalist>
+                <span className="chips">
+                  {t.presetCategories.map((category) => (
+                    <button
+                      key={category}
+                      type="button"
+                      className={txForm.category === category ? 'chip active' : 'chip'}
+                      onClick={() => setTxForm({ ...txForm, category })}
+                    >
+                      {category}
+                    </button>
+                  ))}
+                </span>
+              </label>
               <label>{txForm.kind === 'debt' ? <>{t.personWhoOwes} <Req label={t.required} /></> : t.otherPersonShared}
                 <input value={txForm.splitPerson} onChange={(e) => setTxForm({ ...txForm, splitPerson: e.target.value })} placeholder={t.personPlaceholder} />
               </label>
@@ -833,6 +1134,7 @@ export default function App() {
           <article className="card">
             <h2>{t.pasteBankMessage}</h2>
             <p className="muted">{t.bankHelp(money(state.settings.reviewThreshold))}</p>
+            <p className="muted">{t.shareHint}</p>
             <textarea rows={4} value={bankText} onChange={(e) => setBankText(e.target.value)} placeholder={t.bankPlaceholder} />
             <button className="primary" onClick={addBankMessage}>{t.analyzeAndAdd}</button>
           </article>
@@ -860,7 +1162,18 @@ export default function App() {
               <h2>{t.monthTransactions}</h2>
               <button onClick={() => download(`daftari-${month}.csv`, transactionsToCsv(monthTransactions), 'text/csv;charset=utf-8')}>{t.exportCsv}</button>
             </div>
-            {monthTransactions.length === 0 ? <p className="muted">{t.noTransactionsThisMonth}</p> : monthTransactions.map((tx) => (
+            <div className="form-grid search-row">
+              <label>{t.searchTransactions}
+                <input value={txSearch} onChange={(e) => setTxSearch(e.target.value)} placeholder={t.searchPlaceholder} />
+              </label>
+              <label>{t.filterByKind}
+                <select value={txKindFilter} onChange={(e) => setTxKindFilter(e.target.value as 'all' | TransactionKind)}>
+                  <option value="all">{t.allKinds}</option>
+                  {(Object.entries(t.kind) as [TransactionKind, string][]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+            </div>
+            {monthTransactions.length === 0 ? <p className="muted">{t.noTransactionsThisMonth}</p> : visibleTransactions.length === 0 ? <p className="muted">{t.noMatchingTransactions}</p> : visibleTransactions.map((tx) => (
               <div className="list-row" key={tx.id}>
                 <div>
                   <strong>{tx.title}</strong>
@@ -870,7 +1183,8 @@ export default function App() {
                 <div className="row-end">
                   <strong>{money(tx.amount)}</strong>
                   {ownerAmount(tx) !== tx.amount && <span>{t.onMe(money(ownerAmount(tx)))}</span>}
-                  <div className="actions">
+                  <div className="actions wrap">
+                    <button onClick={() => repeatTransaction(tx)}>{t.repeat}</button>
                     <button onClick={() => editTransaction(tx)}>{t.edit}</button>
                     <button className="danger-button" onClick={() => deleteTransaction(tx.id)}>{t.delete}</button>
                   </div>
@@ -1009,6 +1323,17 @@ export default function App() {
           <article className="card">
             <h2>{t.monthlyPlan}</h2>
             <div className="form-grid">
+              <label>{t.currency}
+                <select
+                  value={state.settings.currency}
+                  onChange={(e) => setState((current) => ({ ...current, settings: { ...current.settings, currency: e.target.value as Currency } }))}
+                >
+                  {CURRENCIES.map((currency) => (
+                    <option key={currency} value={currency}>{t.currencyNames[currency]}</option>
+                  ))}
+                </select>
+                <span className="muted field-help">{t.currencyHelp}</span>
+              </label>
               {(
                 [
                   'monthlyIncome',
@@ -1017,7 +1342,7 @@ export default function App() {
                   'savingsTarget',
                   'charityTarget',
                   'reviewThreshold',
-                ] as (keyof LedgerState['settings'])[]
+                ] as Exclude<keyof LedgerState['settings'], 'currency'>[]
               ).map((key) => (
                 <label key={key}>{t.settingsLabels[key]}
                   <input type="number" min="0" step="0.01" placeholder={t.settingsPlaceholder} value={state.settings[key]} onChange={(e) => setState((current) => ({ ...current, settings: { ...current.settings, [key]: Number(e.target.value) || 0 } }))} />
@@ -1034,6 +1359,35 @@ export default function App() {
               <button onClick={() => { if (window.confirm(t.confirmLoadDemo)) setState(demoState()); }}>{t.loadDemo}</button>
               <button className="danger-button" onClick={() => { if (window.confirm(t.confirmReset)) setState(defaultState()); }}>{t.resetLedger}</button>
             </div>
+          </article>
+        </section>
+      )}
+
+      {tab === 'about' && (
+        <section className="stack">
+          <article className="card">
+            <h2>{t.aboutTitle}</h2>
+            <p>{t.aboutIntro}</p>
+            <h3>{t.aboutFeaturesTitle}</h3>
+            <ul className="about-list">
+              {t.aboutFeatures.map((feature) => <li key={feature}>{feature}</li>)}
+            </ul>
+            <h3>{t.aboutPrivacyTitle}</h3>
+            <p>{t.aboutPrivacy}</p>
+            <p>{t.aboutAi}</p>
+            <p>
+              {t.aboutOpenSource}{' '}
+              <a href="https://github.com/abdulkarim-fas/daftari-ledger" target="_blank" rel="noreferrer">
+                github.com/abdulkarim-fas/daftari-ledger
+              </a>
+            </p>
+            <p>
+              {t.aboutFeedback}{' '}
+              <a href="https://github.com/abdulkarim-fas/daftari-ledger/issues" target="_blank" rel="noreferrer">
+                github.com/abdulkarim-fas/daftari-ledger/issues
+              </a>
+            </p>
+            <p className="muted">{t.aboutVersion('1.1.0')}</p>
           </article>
         </section>
       )}
