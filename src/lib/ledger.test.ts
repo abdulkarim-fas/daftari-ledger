@@ -22,6 +22,7 @@ const tx = (partial: Partial<Transaction>): Transaction => ({
 
 const emptyState = (): LedgerState => ({
   settings: {
+    currency: 'SAR',
     monthlyIncome: 0,
     dailyBudget: 300,
     investmentTarget: 0,
