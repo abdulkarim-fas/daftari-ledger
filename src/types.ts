@@ -7,7 +7,12 @@ export type DebtEntryType =
   | 'repayment_received'
   | 'repayment_made';
 
+export type Currency = 'SAR' | 'USD' | 'EUR' | 'AED' | 'KWD' | 'QAR' | 'EGP';
+
+export const CURRENCIES: Currency[] = ['SAR', 'USD', 'EUR', 'AED', 'KWD', 'QAR', 'EGP'];
+
 export interface Settings {
+  currency: Currency;
   monthlyIncome: number;
   dailyBudget: number;
   investmentTarget: number;
