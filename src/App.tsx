@@ -246,29 +246,52 @@ const STRINGS = {
     tourStepOf: (step: number, total: number) => `الخطوة ${step} من ${total}`,
     tourSteps: [
       {
+        tab: 'overview',
         icon: '👋',
         title: 'أهلًا بك في دفتري',
-        body: 'دفتر مصروفاتك الشخصي بالعربية والإنجليزية، بدون حساب وبدون خادم. كل بياناتك محفوظة في متصفحك فقط ولا تغادر جهازك.',
+        body: 'هذه جولة سريعة آخذك فيها بين تبويبات الموقع واحدًا واحدًا. دفتري دفتر مصروفاتك الشخصي بالعربية والإنجليزية، بدون حساب وبدون خادم، وكل بياناتك محفوظة في متصفحك فقط ولا تغادر جهازك. تقدر تتخطى الجولة في أي وقت من زر «تخطي الجولة».',
       },
       {
+        tab: 'overview',
         icon: '📊',
-        title: 'نظرة عامة على شهرك',
-        body: 'شوف ميزانيتك اليومية والمتبقي منها والمسموح لكل يوم، وتوزيع أقسام الشهر، ورسم مصروف كل يوم — وتقدر تسحب الرسم يمينًا ويسارًا.',
+        title: 'تبويب: نظرة عامة',
+        body: 'هذا أول تبويب وتشوفه الآن خلف البطاقة. فيه توزيع أقسام الشهر في دائرة ملونة، ورسم مصروف كل يوم وتقدر تسحبه يمينًا ويسارًا، وميزانية مصروفاتك اليومية والمتبقي منها والمسموح التقريبي لكل يوم متبقٍ، مع تنبيه إذا قربت من الحد أو تجاوزته، وملخص الشهر ومقارنته بالشهر الماضي وأهدافك.',
       },
       {
+        tab: 'transactions',
         icon: '➕',
-        title: 'سجّل عملياتك',
-        body: 'أضف عملية يدويًا أو الصق رسالة خصم بنكية لتحليلها محليًا. العمليات الكبيرة والتحويلات تنتظر تصنيفك بدل ما تُحسب تلقائيًا، وتقدر تقسم المدفوع المشترك مع شخص آخر.',
+        title: 'تبويب: العمليات',
+        body: 'هنا تسجل مصروفاتك: يدويًا بالمبلغ والتصنيف، أو تلصق رسالة خصم بنكية فيُستخرج المبلغ والمتجر محليًا. العمليات فوق حد المراجعة والتحويلات تنتظر تصنيفك في قائمة مراجعة بدل ما تُحسب تلقائيًا، وعندك خيار «لا تحسبها». وتقدر تقسم المدفوع المشترك: تكتب المبلغ الذي على الشخص الآخر واسمه فينضاف دينًا عليه ويُحسب عليك الباقي فقط. وفيه بحث وفلترة وتكرار لأي عملية وتصدير CSV.',
       },
       {
+        tab: 'debts',
         icon: '🤝',
-        title: 'الديون والالتزامات',
-        body: 'تابع رصيد كل شخص: من عليه لك ومن عليك له، وسجّل التزاماتك الشهرية مثل البنزين والاشتراكات خارج ميزانيتك اليومية مع تذكير قبل الاستحقاق.',
+        title: 'تبويب: الديون',
+        body: 'هنا أرصدة كل شخص: من عليه لك ومن عليك له، وتتجمع تلقائيًا من تقسيم المدفوع المشترك والدفع عن الغير. وتقدر تضيف حركات يدوية: أقرضت شخصًا، اقترضت منه، سدّد لك، أو سددت له، فيتحدث الرصيد مباشرة.',
       },
       {
+        tab: 'obligations',
+        icon: '🧾',
+        title: 'تبويب: الالتزامات',
+        body: 'التزاماتك الشهرية المتكررة مثل البنزين والاشتراكات والفواتير، بمبلغها ويوم استحقاقها. هذه تُحسب خارج ميزانية مصروفاتك اليومية فلا تخلط عليك حسابك، ويظهر لك تذكير بالالتزامات المستحقة خلال الأيام القريبة في النظرة العامة.',
+      },
+      {
+        tab: 'goals',
         icon: '🎯',
-        title: 'أهدافك وإعداداتك',
-        body: 'حدد أهداف الاستثمار والادخار والصدقة، وعدّل خطتك وعملتك من الإعدادات، وخذ نسخة احتياطية JSON. وتقدر تثبّت دفتري كتطبيق على جوالك ويشتغل بدون إنترنت.',
+        title: 'تبويب: الأهداف الشهرية',
+        body: 'هنا تسجل مبالغ الاستثمار والادخار والصدقة كل شهر، وتشوف تقدمك نحو هدف الشهر والمجاميع التراكمية عبر كل الشهور، حتى لو تجاوزت سنة كاملة.',
+      },
+      {
+        tab: 'settings',
+        icon: '⚙️',
+        title: 'تبويب: الإعدادات والبيانات',
+        body: 'عدّل خطتك الشهرية: الدخل، ميزانية المصروفات اليومية، أهداف الاستثمار والادخار والصدقة، وحد مراجعة العمليات، والعملة. ومن هنا تنزّل نسخة احتياطية JSON أو تستوردها، وتحمّل بيانات تجريبية، أو تصفّر الدفتر. خذ نسخة احتياطية قبل مسح بيانات المتصفح أو تغيير الجهاز.',
+      },
+      {
+        tab: 'about',
+        icon: 'ℹ️',
+        title: 'تبويب: عنا — وخلصنا!',
+        body: 'هنا شرح المزايا والخصوصية وروابط المشروع المفتوح المصدر على GitHub وصفحة الاقتراحات والشكاوي. وتقدر تثبّت دفتري كتطبيق على جوالك من متصفحك ويشتغل بدون إنترنت، وتشارك له رسائل البنك من جوالك. الحين اختر: تبدأ من الصفر ببياناتك، أو تجرب بيانات تجريبية وهمية تشوف فيها الموقع مليانًا.',
       },
     ],
   },
@@ -499,29 +522,52 @@ const STRINGS = {
     tourStepOf: (step: number, total: number) => `Step ${step} of ${total}`,
     tourSteps: [
       {
+        tab: 'overview',
         icon: '👋',
         title: 'Welcome to Daftari',
-        body: 'Your personal expense ledger in Arabic and English, with no account and no server. All your data stays in your browser and never leaves your device.',
+        body: 'This short tour takes you through each tab of the site, one by one. Daftari is your personal expense ledger in Arabic and English, with no account and no server — all your data stays in your browser and never leaves your device. You can skip the tour at any time.',
       },
       {
+        tab: 'overview',
         icon: '📊',
-        title: 'Your month at a glance',
-        body: 'See your daily budget, what is left, your allowance per day, how the month is split, and a per-day spending chart you can drag sideways.',
+        title: 'Tab: Overview',
+        body: 'This is the first tab, visible behind this card. It shows how your month is split in a colored donut, a per-day spending chart you can drag sideways, your daily-expenses budget with what is left and the approximate allowance per remaining day, alerts as you approach or exceed the limit, a monthly summary compared with last month, and your goals.',
       },
       {
+        tab: 'transactions',
         icon: '➕',
-        title: 'Record transactions',
-        body: 'Add a transaction manually or paste a bank debit message to parse it locally. Large spends and transfers wait for your classification instead of being counted automatically, and you can split a shared payment with someone else.',
+        title: 'Tab: Transactions',
+        body: 'Record spending here: manually with amount and category, or paste a bank debit message and the amount and merchant are extracted locally. Large spends and transfers wait in a review list for your classification instead of being counted automatically, with a “do not count it” option. You can split a shared payment: enter the other person’s share and name and it becomes a debt on them while only the remainder counts on you. There is also search, filtering, repeating a transaction, and CSV export.',
       },
       {
+        tab: 'debts',
         icon: '🤝',
-        title: 'Debts and obligations',
-        body: 'Track each person’s balance — who owes you and whom you owe — and record monthly obligations like fuel and subscriptions outside your daily budget, with due-date reminders.',
+        title: 'Tab: Debts',
+        body: 'Per-person balances: who owes you and whom you owe, gathered automatically from split payments and paying on someone’s behalf. You can also add manual entries — you lent, you borrowed, they repaid you, or you repaid them — and the balance updates immediately.',
       },
       {
+        tab: 'obligations',
+        icon: '🧾',
+        title: 'Tab: Obligations',
+        body: 'Your recurring monthly obligations such as fuel, subscriptions and bills, with amount and due day. These count outside your daily-expenses budget so they do not distort it, and obligations due soon are reminded on the Overview.',
+      },
+      {
+        tab: 'goals',
         icon: '🎯',
-        title: 'Goals and settings',
-        body: 'Set investment, savings and charity goals, adjust your plan and currency in Settings, and take a JSON backup. You can also install Daftari as an app and use it offline.',
+        title: 'Tab: Monthly goals',
+        body: 'Record investment, savings and charity amounts each month, and see progress toward this month’s targets plus cumulative totals across all months, even beyond a full year.',
+      },
+      {
+        tab: 'settings',
+        icon: '⚙️',
+        title: 'Tab: Settings & data',
+        body: 'Adjust your monthly plan: income, daily-expenses budget, investment/savings/charity targets, the review threshold, and currency. Download or import a JSON backup, load demo data, or reset the ledger. Take a backup before clearing browser data or switching devices.',
+      },
+      {
+        tab: 'about',
+        icon: 'ℹ️',
+        title: 'Tab: About — that’s the tour!',
+        body: 'Here are the features, privacy notes, and links to the open-source project on GitHub and the feedback page. You can install Daftari as an app on your phone and use it offline, and share bank messages into it. Now choose: start from scratch with your own data, or try fictional demo data to see the site full.',
       },
     ],
   },
@@ -738,6 +784,7 @@ export default function App() {
   const closeTour = () => {
     setTourOpen(false);
     setTourStep(0);
+    setTab('overview');
     try {
       localStorage.setItem('daftari-tour-done', '1');
     } catch {
@@ -767,6 +814,15 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tourOpen]);
+
+  // The tour walks through the real tabs: each step opens its tab so the
+  // explanation sits on top of the section it describes.
+  useEffect(() => {
+    if (!tourOpen) return;
+    setTab(t.tourSteps[tourStep].tab as Tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourOpen, tourStep, lang]);
 
   useEffect(() => saveState(state), [state]);
 
@@ -1083,7 +1139,9 @@ export default function App() {
         ).map((value) => (
           <button
             key={value}
-            className={tab === value ? 'active' : ''}
+            className={`${tab === value ? 'active' : ''}${
+              tourOpen && t.tourSteps[tourStep].tab === value ? ' tour-highlight' : ''
+            }`}
             onClick={() => setTab(value)}
           >
             {t.tabs[value]}
