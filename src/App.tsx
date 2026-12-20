@@ -268,7 +268,7 @@ const STRINGS = {
         tab: 'transactions',
         icon: '➕',
         title: 'تبويب: العمليات',
-        body: 'هنا تسجل مصروفاتك: يدويًا بالمبلغ والتصنيف، أو تلصق رسالة خصم بنكية فيُستخرج المبلغ والمتجر محليًا. العمليات فوق حد المراجعة والتحويلات تنتظر تصنيفك في قائمة مراجعة بدل ما تُحسب تلقائيًا، وعندك خيار «لا تحسبها». وتقدر تقسم المدفوع المشترك: تكتب المبلغ الذي على الشخص الآخر واسمه فينضاف دينًا عليه ويُحسب عليك الباقي فقط. وفيه بحث وفلترة وتكرار لأي عملية وتصدير CSV.',
+        body: 'هنا تسجل مصروفاتك: يدويًا بالمبلغ والتصنيف، أو تلصق رسالة خصم بنكية فيُستخرج المبلغ والمتجر محليًا. العمليات فوق حد المراجعة والتحويلات تنتظر تصنيفك في قائمة مراجعة بدل ما تُحسب تلقائيًا، وعندك خيار «لا تحسبها». وتقدر تقسم المدفوع المشترك: تكتب المبلغ الذي على الشخص الآخر واسمه فينضاف دينًا عليه ويُحسب عليك الباقي فقط. وإذا ظهرت عملية باسم صاحب المحل بدل اسم المحل، عدّلها وحط لها «اسم بديل دائم» بالاسم الذي تعرفه به، فيظهر بدل الاسم الأصلي في كل عملية قادمة بنفس الاسم تلقائيًا ويبقى الأصلي مكتوبًا تحتها. وفيه بحث وفلترة وتكرار لأي عملية وتصدير CSV.',
       },
       {
         tab: 'debts',
@@ -549,7 +549,7 @@ const STRINGS = {
         tab: 'transactions',
         icon: '➕',
         title: 'Tab: Transactions',
-        body: 'Record spending here: manually with amount and category, or paste a bank debit message and the amount and merchant are extracted locally. Large spends and transfers wait in a review list for your classification instead of being counted automatically, with a “do not count it” option. You can split a shared payment: enter the other person’s share and name and it becomes a debt on them while only the remainder counts on you. There is also search, filtering, repeating a transaction, and CSV export.',
+        body: 'Record spending here: manually with amount and category, or paste a bank debit message and the amount and merchant are extracted locally. Large spends and transfers wait in a review list for your classification instead of being counted automatically, with a “do not count it” option. You can split a shared payment: enter the other person’s share and name and it becomes a debt on them while only the remainder counts on you. If a transaction shows the shop owner’s name instead of the shop, edit it and give it a “permanent alias” with the name you know it by — it will replace the original on every future transaction with the same name automatically, with the original kept underneath. There is also search, filtering, repeating a transaction, and CSV export.',
       },
       {
         tab: 'debts',
