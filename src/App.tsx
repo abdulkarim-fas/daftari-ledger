@@ -38,6 +38,8 @@ const DEBT_LABELS: Record<DebtEntryType, string> = {
   repayment_made: 'سددت له',
 };
 
+const Req = () => <span className="req">إجباري</span>;
+
 const money = (value: number): string =>
   new Intl.NumberFormat('ar-SA-u-nu-latn', {
     style: 'currency',
@@ -163,6 +165,9 @@ export default function App() {
     amount: '',
     note: '',
   });
+  const [editingDebtId, setEditingDebtId] = useState<string | null>(null);
+  const [editingObligationId, setEditingObligationId] = useState<string | null>(null);
+  const [editingMonthlyId, setEditingMonthlyId] = useState<string | null>(null);
   const [obligationForm, setObligationForm] = useState({
     name: '',
     amount: '',
@@ -210,12 +215,20 @@ export default function App() {
   const submitTransaction = (event: React.FormEvent) => {
     event.preventDefault();
     const amount = Number(txForm.amount);
-    if (!txForm.title.trim() || !(amount > 0)) return;
+    if (!(amount > 0)) return;
     const splitAmount = Number(txForm.splitAmount) || undefined;
+    if (splitAmount && !txForm.splitPerson.trim()) {
+      setMessage('اكتب اسم الشخص الآخر عشان ينضاف المبلغ الذي عليه إلى الديون.');
+      return;
+    }
+    if (txForm.kind === 'debt' && !txForm.splitPerson.trim()) {
+      setMessage('اكتب اسم الشخص الذي عليه المبلغ.');
+      return;
+    }
     const transaction: Transaction = {
       id: editingTxId ?? newId(),
       date: txForm.date,
-      title: txForm.title.trim(),
+      title: txForm.title.trim() || txForm.category.trim() || KIND_LABELS[txForm.kind],
       amount,
       kind: txForm.kind,
       category: txForm.category.trim(),
@@ -401,24 +414,24 @@ export default function App() {
           <article className="card">
             <h2>{editingTxId ? 'تعديل عملية' : 'إضافة عملية'}</h2>
             <form className="form-grid" onSubmit={submitTransaction}>
-              <label>العنوان<input required value={txForm.title} onChange={(e) => setTxForm({ ...txForm, title: e.target.value })} /></label>
-              <label>المبلغ<input required type="number" min="0.01" step="0.01" value={txForm.amount} onChange={(e) => setTxForm({ ...txForm, amount: e.target.value })} /></label>
-              <label>التاريخ<input required type="date" value={txForm.date} onChange={(e) => setTxForm({ ...txForm, date: e.target.value })} /></label>
+              <label>العنوان<input value={txForm.title} onChange={(e) => setTxForm({ ...txForm, title: e.target.value })} placeholder="مثال: قهوة من مقهى الحي" /></label>
+              <label>المبلغ <Req /><input required type="number" min="0.01" step="0.01" placeholder="مثال: 25" value={txForm.amount} onChange={(e) => setTxForm({ ...txForm, amount: e.target.value })} /></label>
+              <label>التاريخ <Req /><input required type="date" value={txForm.date} onChange={(e) => setTxForm({ ...txForm, date: e.target.value })} /></label>
               <label>النوع
                 <select value={txForm.kind} onChange={(e) => setTxForm({ ...txForm, kind: e.target.value as TransactionKind })}>
                   {Object.entries(KIND_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
-              <label>التصنيف<input value={txForm.category} onChange={(e) => setTxForm({ ...txForm, category: e.target.value })} placeholder="مقاهي، مطاعم، سيارة…" /></label>
-              <label>{txForm.kind === 'debt' ? 'الشخص الذي عليه المبلغ' : 'شخص يشاركني الدفع (اختياري)'}
-                <input value={txForm.splitPerson} onChange={(e) => setTxForm({ ...txForm, splitPerson: e.target.value })} />
+              <label>التصنيف<input value={txForm.category} onChange={(e) => setTxForm({ ...txForm, category: e.target.value })} placeholder="مثال: مقاهي، مطاعم، سيارة" /></label>
+              <label>{txForm.kind === 'debt' ? <>اسم الشخص الذي عليه المبلغ <Req /></> : 'اسم الشخص الآخر (إن شاركك الدفع)'}
+                <input value={txForm.splitPerson} onChange={(e) => setTxForm({ ...txForm, splitPerson: e.target.value })} placeholder="مثال: محمد" />
               </label>
               {txForm.kind !== 'debt' && (
-                <label>المبلغ الذي على الشخص
-                  <input type="number" min="0" step="0.01" value={txForm.splitAmount} onChange={(e) => setTxForm({ ...txForm, splitAmount: e.target.value })} placeholder="مثال: دفعت 60، منها 30 عليه" />
+                <label>المبلغ الذي على الشخص الآخر
+                  <input type="number" min="0" step="0.01" value={txForm.splitAmount} onChange={(e) => setTxForm({ ...txForm, splitAmount: e.target.value })} placeholder="أدخل المبلغ الذي على الشخص الآخر — مثال: دفعت 60 منها 30 عليه" />
                 </label>
               )}
-              <label>ملاحظة<input value={txForm.note} onChange={(e) => setTxForm({ ...txForm, note: e.target.value })} /></label>
+              <label>ملاحظة<input placeholder="مثال: عشاء مع الأصدقاء" value={txForm.note} onChange={(e) => setTxForm({ ...txForm, note: e.target.value })} /></label>
               <label className="check"><input type="checkbox" checked={txForm.needsReview} onChange={(e) => setTxForm({ ...txForm, needsReview: e.target.checked })} /> خلّها بانتظار التصنيف</label>
               <div className="actions">
                 <button className="primary" type="submit">{editingTxId ? 'حفظ التعديل' : 'إضافة'}</button>
@@ -490,20 +503,25 @@ export default function App() {
             ))}
           </article>
           <article className="card">
-            <h2>إضافة حركة دين</h2>
+            <h2>{editingDebtId ? 'تعديل حركة دين' : 'إضافة حركة دين'}</h2>
             <form className="form-grid" onSubmit={(e) => {
               e.preventDefault();
               if (!debtForm.person.trim() || !(Number(debtForm.amount) > 0)) return;
-              setState((current) => ({ ...current, debtEntries: [{ id: newId(), date: debtForm.date, person: debtForm.person.trim(), group: debtForm.group.trim(), amount: Number(debtForm.amount), type: debtForm.type, note: debtForm.note.trim() }, ...current.debtEntries] }));
+              const entry = { id: editingDebtId ?? newId(), date: debtForm.date, person: debtForm.person.trim(), group: debtForm.group.trim(), amount: Number(debtForm.amount), type: debtForm.type, note: debtForm.note.trim() };
+              setState((current) => ({ ...current, debtEntries: editingDebtId ? current.debtEntries.map((item) => item.id === editingDebtId ? entry : item) : [entry, ...current.debtEntries] }));
               setDebtForm({ ...debtForm, person: '', amount: '', note: '' });
+              setEditingDebtId(null);
             }}>
-              <label>الشخص<input required value={debtForm.person} onChange={(e) => setDebtForm({ ...debtForm, person: e.target.value })} /></label>
-              <label>المبلغ<input required type="number" min="0.01" step="0.01" value={debtForm.amount} onChange={(e) => setDebtForm({ ...debtForm, amount: e.target.value })} /></label>
+              <label>اسم الشخص <Req /><input required placeholder="مثال: محمد" value={debtForm.person} onChange={(e) => setDebtForm({ ...debtForm, person: e.target.value })} /></label>
+              <label>المبلغ <Req /><input required type="number" min="0.01" step="0.01" placeholder="مثال: 100" value={debtForm.amount} onChange={(e) => setDebtForm({ ...debtForm, amount: e.target.value })} /></label>
               <label>النوع<select value={debtForm.type} onChange={(e) => setDebtForm({ ...debtForm, type: e.target.value as DebtEntryType })}>{Object.entries(DEBT_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-              <label>التاريخ<input type="date" value={debtForm.date} onChange={(e) => setDebtForm({ ...debtForm, date: e.target.value })} /></label>
-              <label>فئة / مجموعة<input value={debtForm.group} onChange={(e) => setDebtForm({ ...debtForm, group: e.target.value })} /></label>
-              <label>ملاحظة<input value={debtForm.note} onChange={(e) => setDebtForm({ ...debtForm, note: e.target.value })} /></label>
-              <button className="primary" type="submit">إضافة</button>
+              <label>التاريخ <Req /><input required type="date" value={debtForm.date} onChange={(e) => setDebtForm({ ...debtForm, date: e.target.value })} /></label>
+              <label>فئة / مجموعة<input placeholder="مثال: أصدقاء، عائلة، عمل" value={debtForm.group} onChange={(e) => setDebtForm({ ...debtForm, group: e.target.value })} /></label>
+              <label>ملاحظة<input placeholder="مثال: دفعت عنه تذكرة" value={debtForm.note} onChange={(e) => setDebtForm({ ...debtForm, note: e.target.value })} /></label>
+              <div className="actions">
+                <button className="primary" type="submit">{editingDebtId ? 'حفظ التعديل' : 'إضافة'}</button>
+                {editingDebtId && <button type="button" onClick={() => { setEditingDebtId(null); setDebtForm({ date: todayString(), person: '', group: '', amount: '', type: 'lent', note: '' }); }}>إلغاء</button>}
+              </div>
             </form>
           </article>
           <article className="card span-2">
@@ -511,7 +529,7 @@ export default function App() {
             {state.debtEntries.length === 0 ? <p className="muted">لا توجد حركات يدوية.</p> : state.debtEntries.map((entry) => (
               <div className="list-row" key={entry.id}>
                 <div><strong>{entry.person}</strong><span>{entry.date} — {DEBT_LABELS[entry.type]}{entry.group ? ` — ${entry.group}` : ''}</span></div>
-                <div className="row-end"><strong>{money(entry.amount)}</strong><button className="danger-button" onClick={() => setState((current) => ({ ...current, debtEntries: current.debtEntries.filter((item) => item.id !== entry.id) }))}>حذف</button></div>
+                <div className="row-end"><strong>{money(entry.amount)}</strong><div className="actions"><button onClick={() => { setEditingDebtId(entry.id); setDebtForm({ date: entry.date, person: entry.person, group: entry.group, amount: String(entry.amount), type: entry.type, note: entry.note }); }}>تعديل</button><button className="danger-button" onClick={() => setState((current) => ({ ...current, debtEntries: current.debtEntries.filter((item) => item.id !== entry.id) }))}>حذف</button></div></div>
               </div>
             ))}
           </article>
@@ -521,18 +539,22 @@ export default function App() {
       {tab === 'obligations' && (
         <section className="grid">
           <article className="card">
-            <h2>إضافة التزام شهري</h2>
+            <h2>{editingObligationId ? 'تعديل التزام شهري' : 'إضافة التزام شهري'}</h2>
             <form className="form-grid" onSubmit={(e) => {
               e.preventDefault();
               if (!obligationForm.name.trim() || !(Number(obligationForm.amount) > 0)) return;
-              setState((current) => ({ ...current, obligations: [{ id: newId(), name: obligationForm.name.trim(), amount: Number(obligationForm.amount), dueDay: Number(obligationForm.dueDay) || null, note: obligationForm.note.trim(), active: true }, ...current.obligations] }));
+              setState((current) => ({ ...current, obligations: editingObligationId ? current.obligations.map((o) => o.id === editingObligationId ? { ...o, name: obligationForm.name.trim(), amount: Number(obligationForm.amount), dueDay: Number(obligationForm.dueDay) || null, note: obligationForm.note.trim() } : o) : [{ id: newId(), name: obligationForm.name.trim(), amount: Number(obligationForm.amount), dueDay: Number(obligationForm.dueDay) || null, note: obligationForm.note.trim(), active: true }, ...current.obligations] }));
               setObligationForm({ name: '', amount: '', dueDay: '', note: '' });
+              setEditingObligationId(null);
             }}>
-              <label>الاسم<input required value={obligationForm.name} onChange={(e) => setObligationForm({ ...obligationForm, name: e.target.value })} /></label>
-              <label>المبلغ<input required type="number" min="0.01" step="0.01" value={obligationForm.amount} onChange={(e) => setObligationForm({ ...obligationForm, amount: e.target.value })} /></label>
-              <label>يوم الاستحقاق<input type="number" min="1" max="31" value={obligationForm.dueDay} onChange={(e) => setObligationForm({ ...obligationForm, dueDay: e.target.value })} /></label>
-              <label>ملاحظة<input value={obligationForm.note} onChange={(e) => setObligationForm({ ...obligationForm, note: e.target.value })} /></label>
-              <button className="primary" type="submit">إضافة</button>
+              <label>الاسم <Req /><input required placeholder="مثال: إيجار، اشتراك إنترنت، بنزين" value={obligationForm.name} onChange={(e) => setObligationForm({ ...obligationForm, name: e.target.value })} /></label>
+              <label>المبلغ <Req /><input required type="number" min="0.01" step="0.01" placeholder="مثال: 200" value={obligationForm.amount} onChange={(e) => setObligationForm({ ...obligationForm, amount: e.target.value })} /></label>
+              <label>يوم الاستحقاق<input type="number" min="1" max="31" placeholder="مثال: 27" value={obligationForm.dueDay} onChange={(e) => setObligationForm({ ...obligationForm, dueDay: e.target.value })} /></label>
+              <label>ملاحظة<input placeholder="مثال: يُخصم تلقائيًا" value={obligationForm.note} onChange={(e) => setObligationForm({ ...obligationForm, note: e.target.value })} /></label>
+              <div className="actions">
+                <button className="primary" type="submit">{editingObligationId ? 'حفظ التعديل' : 'إضافة'}</button>
+                {editingObligationId && <button type="button" onClick={() => { setEditingObligationId(null); setObligationForm({ name: '', amount: '', dueDay: '', note: '' }); }}>إلغاء</button>}
+              </div>
             </form>
           </article>
           <article className="card">
@@ -542,6 +564,7 @@ export default function App() {
               <div className="list-row" key={item.id}>
                 <div><strong>{item.name}</strong><span>{money(item.amount)}{item.dueDay ? ` — يوم ${item.dueDay}` : ''}</span></div>
                 <div className="actions">
+                  <button onClick={() => { setEditingObligationId(item.id); setObligationForm({ name: item.name, amount: String(item.amount), dueDay: item.dueDay ? String(item.dueDay) : '', note: item.note }); }}>تعديل</button>
                   <button onClick={() => setState((current) => ({ ...current, obligations: current.obligations.map((o) => o.id === item.id ? { ...o, active: !o.active } : o) }))}>{item.active ? 'إيقاف' : 'تفعيل'}</button>
                   <button className="danger-button" onClick={() => setState((current) => ({ ...current, obligations: current.obligations.filter((o) => o.id !== item.id) }))}>حذف</button>
                 </div>
@@ -554,18 +577,23 @@ export default function App() {
       {tab === 'goals' && (
         <section className="grid">
           <article className="card">
-            <h2>إضافة مبلغ شهري</h2>
+            <h2>{editingMonthlyId ? 'تعديل مبلغ شهري' : 'إضافة مبلغ شهري'}</h2>
             <form className="form-grid" onSubmit={(e) => {
               e.preventDefault();
               if (!(Number(monthlyForm.amount) > 0)) return;
-              setState((current) => ({ ...current, monthlyEntries: [{ id: newId(), month: monthlyForm.month, type: monthlyForm.type, amount: Number(monthlyForm.amount), note: monthlyForm.note.trim() }, ...current.monthlyEntries] }));
+              const entry = { id: editingMonthlyId ?? newId(), month: monthlyForm.month, type: monthlyForm.type, amount: Number(monthlyForm.amount), note: monthlyForm.note.trim() };
+              setState((current) => ({ ...current, monthlyEntries: editingMonthlyId ? current.monthlyEntries.map((item) => item.id === editingMonthlyId ? entry : item) : [entry, ...current.monthlyEntries] }));
               setMonthlyForm({ ...monthlyForm, amount: '', note: '' });
+              setEditingMonthlyId(null);
             }}>
               <label>النوع<select value={monthlyForm.type} onChange={(e) => setMonthlyForm({ ...monthlyForm, type: e.target.value as MonthlyEntryType })}>{Object.entries(MONTHLY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-              <label>الشهر<input type="month" value={monthlyForm.month} onChange={(e) => setMonthlyForm({ ...monthlyForm, month: e.target.value })} /></label>
-              <label>المبلغ<input required type="number" min="0.01" step="0.01" value={monthlyForm.amount} onChange={(e) => setMonthlyForm({ ...monthlyForm, amount: e.target.value })} /></label>
-              <label>ملاحظة<input value={monthlyForm.note} onChange={(e) => setMonthlyForm({ ...monthlyForm, note: e.target.value })} /></label>
-              <button className="primary" type="submit">إضافة</button>
+              <label>الشهر <Req /><input required type="month" value={monthlyForm.month} onChange={(e) => setMonthlyForm({ ...monthlyForm, month: e.target.value })} /></label>
+              <label>المبلغ <Req /><input required type="number" min="0.01" step="0.01" placeholder="مثال: 500" value={monthlyForm.amount} onChange={(e) => setMonthlyForm({ ...monthlyForm, amount: e.target.value })} /></label>
+              <label>ملاحظة<input placeholder="مثال: تحويل يوم الراتب" value={monthlyForm.note} onChange={(e) => setMonthlyForm({ ...monthlyForm, note: e.target.value })} /></label>
+              <div className="actions">
+                <button className="primary" type="submit">{editingMonthlyId ? 'حفظ التعديل' : 'إضافة'}</button>
+                {editingMonthlyId && <button type="button" onClick={() => { setEditingMonthlyId(null); setMonthlyForm({ month: todayString().slice(0, 7), type: 'investment', amount: '', note: '' }); }}>إلغاء</button>}
+              </div>
             </form>
           </article>
           <article className="card">
@@ -579,7 +607,7 @@ export default function App() {
             {state.monthlyEntries.length === 0 ? <p className="muted">لا توجد مبالغ شهرية بعد.</p> : [...state.monthlyEntries].sort((a, b) => b.month.localeCompare(a.month)).map((entry) => (
               <div className="list-row" key={entry.id}>
                 <div><strong>{MONTHLY_LABELS[entry.type]}</strong><span>{entry.month}{entry.note ? ` — ${entry.note}` : ''}</span></div>
-                <div className="row-end"><strong>{money(entry.amount)}</strong><button className="danger-button" onClick={() => setState((current) => ({ ...current, monthlyEntries: current.monthlyEntries.filter((item) => item.id !== entry.id) }))}>حذف</button></div>
+                <div className="row-end"><strong>{money(entry.amount)}</strong><div className="actions"><button onClick={() => { setEditingMonthlyId(entry.id); setMonthlyForm({ month: entry.month, type: entry.type, amount: String(entry.amount), note: entry.note }); }}>تعديل</button><button className="danger-button" onClick={() => setState((current) => ({ ...current, monthlyEntries: current.monthlyEntries.filter((item) => item.id !== entry.id) }))}>حذف</button></div></div>
               </div>
             ))}
           </article>
@@ -602,7 +630,7 @@ export default function App() {
                 ] as [keyof LedgerState['settings'], string][]
               ).map(([key, label]) => (
                 <label key={key}>{label}
-                  <input type="number" min="0" step="0.01" value={state.settings[key]} onChange={(e) => setState((current) => ({ ...current, settings: { ...current.settings, [key]: Number(e.target.value) || 0 } }))} />
+                  <input type="number" min="0" step="0.01" placeholder="مثال: 1000" value={state.settings[key]} onChange={(e) => setState((current) => ({ ...current, settings: { ...current.settings, [key]: Number(e.target.value) || 0 } }))} />
                 </label>
               ))}
             </div>
