@@ -414,7 +414,14 @@ function Donut({
               offset += length;
               return circle;
             })}
-        <text x="90" y="86" textAnchor="middle" className="donut-total">
+        <text
+          x="90"
+          y="86"
+          textAnchor="middle"
+          className="donut-total"
+          textLength={Math.min(108, money(total).length * 11)}
+          lengthAdjust="spacingAndGlyphs"
+        >
           {money(total)}
         </text>
         <text x="90" y="108" textAnchor="middle" className="donut-caption">
