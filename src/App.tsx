@@ -18,6 +18,7 @@ import { defaultState, demoState, loadState, newId, saveState } from './lib/stor
 
 type Tab = 'overview' | 'transactions' | 'debts' | 'obligations' | 'goals' | 'settings';
 type Lang = 'ar' | 'en';
+type Theme = 'light' | 'dark';
 
 const STRINGS = {
   ar: {
@@ -26,6 +27,8 @@ const STRINGS = {
       'مصروفاتك اليومية والتزاماتك وديونك وأهدافك الشهرية — في مكان واحد، وبياناتك تبقى في متصفحك.',
     month: 'الشهر',
     switchLanguage: 'التبديل إلى الإنجليزية',
+    darkMode: 'النمط الليلي',
+    lightMode: 'النمط النهاري',
     tabsAria: 'أقسام الدفتر',
     tabs: {
       overview: 'نظرة عامة',
@@ -181,6 +184,8 @@ const STRINGS = {
       'Your daily spending, obligations, debts and monthly goals — in one place, with your data staying in your browser.',
     month: 'Month',
     switchLanguage: 'Switch to Arabic',
+    darkMode: 'Dark mode',
+    lightMode: 'Light mode',
     tabsAria: 'Ledger sections',
     tabs: {
       overview: 'Overview',
@@ -346,6 +351,16 @@ const loadLang = (): Lang => {
   }
 };
 
+const loadTheme = (): Theme => {
+  try {
+    const saved = localStorage.getItem('daftari-theme');
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // Fall through to the system preference.
+  }
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+};
+
 const Req = ({ label }: { label: string }) => <span className="req">{label}</span>;
 
 const makeMoney =
@@ -482,6 +497,7 @@ const emptyTxForm = () => ({
 
 export default function App() {
   const [lang, setLang] = useState<Lang>(loadLang);
+  const [theme, setTheme] = useState<Theme>(loadTheme);
   const t: Strings = STRINGS[lang];
   const money = useMemo(() => makeMoney(lang), [lang]);
   const [state, setState] = useState<LedgerState>(loadState);
@@ -526,6 +542,20 @@ export default function App() {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  const toggleTheme = () => {
+    const next: Theme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    try {
+      localStorage.setItem('daftari-theme', next);
+    } catch {
+      // Theme persistence is best-effort (e.g. storage unavailable).
+    }
+  };
 
   const totals = useMemo(
     () => monthTotals(state.transactions, month),
@@ -685,14 +715,25 @@ export default function App() {
           <p>{t.tagline}</p>
         </div>
         <div className="hero-actions">
-          <button
-            type="button"
-            className="lang-toggle"
-            aria-label={t.switchLanguage}
-            onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
-          >
-            {lang === 'ar' ? 'English' : 'العربية'}
-          </button>
+          <div className="hero-toggles">
+            <button
+              type="button"
+              className="lang-toggle"
+              aria-label={theme === 'dark' ? t.lightMode : t.darkMode}
+              aria-pressed={theme === 'dark'}
+              onClick={toggleTheme}
+            >
+              {theme === 'dark' ? `☀ ${t.lightMode}` : `☾ ${t.darkMode}`}
+            </button>
+            <button
+              type="button"
+              className="lang-toggle"
+              aria-label={t.switchLanguage}
+              onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
+            >
+              {lang === 'ar' ? 'English' : 'العربية'}
+            </button>
+          </div>
           <label className="month-picker">
             {t.month}
             <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
