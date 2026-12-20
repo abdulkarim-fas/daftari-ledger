@@ -17,35 +17,345 @@ import {
 import { defaultState, demoState, loadState, newId, saveState } from './lib/storage';
 
 type Tab = 'overview' | 'transactions' | 'debts' | 'obligations' | 'goals' | 'settings';
+type Lang = 'ar' | 'en';
 
-const KIND_LABELS: Record<TransactionKind, string> = {
-  daily: 'مصروفات يومية',
-  obligation: 'التزامات',
-  internal: 'تحويل داخلي',
-  debt: 'دين على شخص',
+const STRINGS = {
+  ar: {
+    appName: 'دفتري',
+    tagline:
+      'مصروفاتك اليومية والتزاماتك وديونك وأهدافك الشهرية — في مكان واحد، وبياناتك تبقى في متصفحك.',
+    month: 'الشهر',
+    switchLanguage: 'التبديل إلى الإنجليزية',
+    tabsAria: 'أقسام الدفتر',
+    tabs: {
+      overview: 'نظرة عامة',
+      transactions: 'العمليات',
+      debts: 'الديون',
+      obligations: 'الالتزامات',
+      goals: 'الأهداف الشهرية',
+      settings: 'الإعدادات والبيانات',
+    } as Record<Tab, string>,
+    kind: {
+      daily: 'مصروفات يومية',
+      obligation: 'التزامات',
+      internal: 'تحويل داخلي',
+      debt: 'دين على شخص',
+    } as Record<TransactionKind, string>,
+    monthly: {
+      investment: 'استثمار',
+      savings: 'ادخار',
+      charity: 'صدقة',
+    } as Record<MonthlyEntryType, string>,
+    debtType: {
+      lent: 'أقرضته / دفعت عنه',
+      borrowed: 'اقترضت منه',
+      repayment_received: 'سدد لي',
+      repayment_made: 'سددت له',
+    } as Record<DebtEntryType, string>,
+    required: 'إجباري',
+    donutAria: 'توزيع أقسام الدفتر',
+    donutCaption: 'إجمالي الأقسام',
+    debtsOwedToMe: 'ديون لي عند الناس',
+    monthDistribution: 'توزيع الشهر',
+    dailyBudgetTitle: 'ميزانية المصروفات اليومية',
+    remainingOf: (budget: string, spent: string) => `المتبقي من ${budget} — صرفت ${spent}`,
+    spent: 'المصروف',
+    dailyAllowance: 'المسموح التقريبي لكل يوم متبقٍ:',
+    overBudget: (amount: string) => `تجاوزت الميزانية بمقدار ${amount}.`,
+    monthSummary: 'ملخص الشهر',
+    plannedIncome: 'الدخل المخطط',
+    obligationsPaid: 'التزامات مدفوعة',
+    internalTransfers: 'تحويلات داخلية',
+    paidForOthers: 'دفعت عن غيري',
+    awaitingClassification: 'بانتظار التصنيف',
+    transactionsCount: (count: number, amount: string) => `${count} عملية — ${amount}`,
+    monthGoals: 'أهداف الشهر',
+    editTransaction: 'تعديل عملية',
+    addTransaction: 'إضافة عملية',
+    title: 'العنوان',
+    titlePlaceholder: 'مثال: قهوة من مقهى الحي',
+    amount: 'المبلغ',
+    amountPlaceholder25: 'مثال: 25',
+    date: 'التاريخ',
+    type: 'النوع',
+    category: 'التصنيف',
+    categoryPlaceholder: 'مثال: مقاهي، مطاعم، سيارة',
+    personWhoOwes: 'اسم الشخص الذي عليه المبلغ',
+    otherPersonShared: 'اسم الشخص الآخر (إن شاركك الدفع)',
+    personPlaceholder: 'مثال: محمد',
+    amountOnOther: 'المبلغ الذي على الشخص الآخر',
+    amountOnOtherPlaceholder: 'أدخل المبلغ الذي على الشخص الآخر — مثال: دفعت 60 منها 30 عليه',
+    note: 'ملاحظة',
+    notePlaceholderTx: 'مثال: عشاء مع الأصدقاء',
+    keepForReview: 'خلّها بانتظار التصنيف',
+    saveEdit: 'حفظ التعديل',
+    add: 'إضافة',
+    cancel: 'إلغاء',
+    pasteBankMessage: 'لصق رسالة خصم بنكية',
+    bankHelp: (threshold: string) =>
+      `التحليل يتم محليًا في متصفحك. العمليات فوق ${threshold} والتحويلات تروح لقائمة المراجعة، والبنزين يُحسب التزامًا خارج الميزانية اليومية.`,
+    bankPlaceholder: 'الصق نص رسالة الخصم هنا…',
+    analyzeAndAdd: 'تحليل وإضافة',
+    awaitingYourClassification: 'بانتظار تصنيفك',
+    dontCount: 'لا تحسبها',
+    monthTransactions: 'عمليات الشهر',
+    exportCsv: 'تصدير CSV',
+    noTransactionsThisMonth: 'لا توجد عمليات في هذا الشهر بعد.',
+    onPerson: (person: string, amount: string) => `على ${person}: ${amount}`,
+    onMe: (amount: string) => `عليّ: ${amount}`,
+    edit: 'تعديل',
+    delete: 'حذف',
+    balances: 'الأرصدة',
+    noDebts: 'لا توجد ديون مسجلة.',
+    owesMe: (amount: string) => `عليه لي ${amount}`,
+    iOwe: (amount: string) => `عليّ له ${amount}`,
+    editDebtEntry: 'تعديل حركة دين',
+    addDebtEntry: 'إضافة حركة دين',
+    personName: 'اسم الشخص',
+    amountPlaceholder100: 'مثال: 100',
+    group: 'فئة / مجموعة',
+    groupPlaceholder: 'مثال: أصدقاء، عائلة، عمل',
+    debtNotePlaceholder: 'مثال: دفعت عنه تذكرة',
+    manualDebtEntries: 'حركات الديون اليدوية',
+    noManualEntries: 'لا توجد حركات يدوية.',
+    editObligation: 'تعديل التزام شهري',
+    addObligation: 'إضافة التزام شهري',
+    name: 'الاسم',
+    obligationNamePlaceholder: 'مثال: إيجار، اشتراك إنترنت، بنزين',
+    amountPlaceholder200: 'مثال: 200',
+    dueDay: 'يوم الاستحقاق',
+    dueDayPlaceholder: 'مثال: 27',
+    obligationNotePlaceholder: 'مثال: يُخصم تلقائيًا',
+    myObligations: 'التزاماتي',
+    activeMonthlyTotal: (amount: string) => `إجمالي النشطة شهريًا: ${amount}`,
+    noObligations: 'لا توجد التزامات مسجلة.',
+    dayOfMonth: (day: number) => `يوم ${day}`,
+    pause: 'إيقاف',
+    activate: 'تفعيل',
+    editMonthlyEntry: 'تعديل مبلغ شهري',
+    addMonthlyEntry: 'إضافة مبلغ شهري',
+    amountPlaceholder500: 'مثال: 500',
+    monthlyNotePlaceholder: 'مثال: تحويل يوم الراتب',
+    cumulativeTotals: 'المجاميع التراكمية',
+    thisMonthAndTotal: (monthTotal: string, total: string) =>
+      `هذا الشهر ${monthTotal} — الكل ${total}`,
+    history: 'السجل',
+    noMonthlyEntries: 'لا توجد مبالغ شهرية بعد.',
+    monthlyPlan: 'الخطة الشهرية',
+    settingsLabels: {
+      monthlyIncome: 'الدخل الشهري المخطط',
+      dailyBudget: 'ميزانية المصروفات اليومية',
+      investmentTarget: 'هدف الاستثمار',
+      savingsTarget: 'هدف الادخار',
+      charityTarget: 'هدف الصدقة',
+      reviewThreshold: 'حد مراجعة العمليات',
+    } as Record<keyof LedgerState['settings'], string>,
+    settingsPlaceholder: 'مثال: 1000',
+    yourData: 'بياناتك',
+    dataHelp:
+      'كل البيانات محفوظة في localStorage داخل هذا المتصفح فقط. لا يوجد حساب ولا خادم ولا تتبع. خذ نسخة احتياطية قبل مسح بيانات المتصفح أو تغيير الجهاز.',
+    downloadBackup: 'تنزيل نسخة احتياطية JSON',
+    importBackup: 'استيراد نسخة احتياطية',
+    loadDemo: 'تحميل بيانات تجريبية',
+    resetLedger: 'تصفير الدفتر',
+    footerAbout: 'دفتري — مشروع مفتوح المصدر لإدارة المصروفات الشخصية بالعربية.',
+    footerLocal: 'البيانات محلية ولا تغادر جهازك.',
+    msgSplitPersonRequired: 'اكتب اسم الشخص الآخر عشان ينضاف المبلغ الذي عليه إلى الديون.',
+    msgDebtPersonRequired: 'اكتب اسم الشخص الذي عليه المبلغ.',
+    msgTxUpdated: 'تم تحديث العملية.',
+    msgTxAdded: 'تمت إضافة العملية.',
+    confirmDeleteTx: 'حذف هذه العملية نهائيًا من هذا المتصفح؟',
+    promptPersonWhoOwes: 'اسم الشخص الذي عليه المبلغ:',
+    msgBankParseFailed: 'ما قدرت أستخرج مبلغًا واضحًا من النص. جرّب إدخال العملية يدويًا.',
+    bankNote: 'أُضيفت من نص رسالة بنكية',
+    msgBankAddedReview: 'أضفتها إلى قائمة المراجعة عشان تصنّفها بنفسك.',
+    msgBankAdded: 'أضفت العملية وصنّفتها تلقائيًا.',
+    msgBackupImported: 'تم استيراد النسخة الاحتياطية.',
+    msgBackupInvalid: 'ملف النسخة الاحتياطية غير صالح.',
+    confirmLoadDemo: 'استبدال بياناتك الحالية ببيانات تجريبية وهمية؟',
+    confirmReset: 'حذف كل بيانات الدفتر من هذا المتصفح؟',
+  },
+  en: {
+    appName: 'Daftari',
+    tagline:
+      'Your daily spending, obligations, debts and monthly goals — in one place, with your data staying in your browser.',
+    month: 'Month',
+    switchLanguage: 'Switch to Arabic',
+    tabsAria: 'Ledger sections',
+    tabs: {
+      overview: 'Overview',
+      transactions: 'Transactions',
+      debts: 'Debts',
+      obligations: 'Obligations',
+      goals: 'Monthly goals',
+      settings: 'Settings & data',
+    } as Record<Tab, string>,
+    kind: {
+      daily: 'Daily expenses',
+      obligation: 'Obligations',
+      internal: 'Internal transfer',
+      debt: 'Debt owed by someone',
+    } as Record<TransactionKind, string>,
+    monthly: {
+      investment: 'Investment',
+      savings: 'Savings',
+      charity: 'Charity',
+    } as Record<MonthlyEntryType, string>,
+    debtType: {
+      lent: 'I lent / paid for them',
+      borrowed: 'I borrowed from them',
+      repayment_received: 'They repaid me',
+      repayment_made: 'I repaid them',
+    } as Record<DebtEntryType, string>,
+    required: 'Required',
+    donutAria: 'Ledger sections breakdown',
+    donutCaption: 'Total of sections',
+    debtsOwedToMe: 'Debts owed to me',
+    monthDistribution: 'Monthly breakdown',
+    dailyBudgetTitle: 'Daily expenses budget',
+    remainingOf: (budget: string, spent: string) => `Remaining of ${budget} — you spent ${spent}`,
+    spent: 'Spent',
+    dailyAllowance: 'Approximate allowance per remaining day:',
+    overBudget: (amount: string) => `You exceeded the budget by ${amount}.`,
+    monthSummary: 'Monthly summary',
+    plannedIncome: 'Planned income',
+    obligationsPaid: 'Obligations paid',
+    internalTransfers: 'Internal transfers',
+    paidForOthers: 'Paid for others',
+    awaitingClassification: 'Awaiting classification',
+    transactionsCount: (count: number, amount: string) =>
+      `${count} transaction${count === 1 ? '' : 's'} — ${amount}`,
+    monthGoals: 'Monthly goals',
+    editTransaction: 'Edit transaction',
+    addTransaction: 'Add transaction',
+    title: 'Title',
+    titlePlaceholder: 'Example: coffee from the neighborhood café',
+    amount: 'Amount',
+    amountPlaceholder25: 'Example: 25',
+    date: 'Date',
+    type: 'Type',
+    category: 'Category',
+    categoryPlaceholder: 'Example: cafés, restaurants, car',
+    personWhoOwes: 'Name of the person who owes the amount',
+    otherPersonShared: 'Other person’s name (if they shared the payment)',
+    personPlaceholder: 'Example: Mohammed',
+    amountOnOther: 'Amount owed by the other person',
+    amountOnOtherPlaceholder:
+      'Enter the amount owed by the other person — example: you paid 60, 30 of it is on them',
+    note: 'Note',
+    notePlaceholderTx: 'Example: dinner with friends',
+    keepForReview: 'Keep it awaiting classification',
+    saveEdit: 'Save changes',
+    add: 'Add',
+    cancel: 'Cancel',
+    pasteBankMessage: 'Paste a bank debit message',
+    bankHelp: (threshold: string) =>
+      `Analysis happens locally in your browser. Transactions over ${threshold} and transfers go to the review list, and petrol counts as an obligation outside the daily budget.`,
+    bankPlaceholder: 'Paste the debit message text here…',
+    analyzeAndAdd: 'Analyze & add',
+    awaitingYourClassification: 'Awaiting your classification',
+    dontCount: 'Don’t count it',
+    monthTransactions: 'This month’s transactions',
+    exportCsv: 'Export CSV',
+    noTransactionsThisMonth: 'No transactions this month yet.',
+    onPerson: (person: string, amount: string) => `On ${person}: ${amount}`,
+    onMe: (amount: string) => `On me: ${amount}`,
+    edit: 'Edit',
+    delete: 'Delete',
+    balances: 'Balances',
+    noDebts: 'No debts recorded.',
+    owesMe: (amount: string) => `Owes me ${amount}`,
+    iOwe: (amount: string) => `I owe them ${amount}`,
+    editDebtEntry: 'Edit debt entry',
+    addDebtEntry: 'Add debt entry',
+    personName: 'Person’s name',
+    amountPlaceholder100: 'Example: 100',
+    group: 'Category / group',
+    groupPlaceholder: 'Example: friends, family, work',
+    debtNotePlaceholder: 'Example: paid for their ticket',
+    manualDebtEntries: 'Manual debt entries',
+    noManualEntries: 'No manual entries.',
+    editObligation: 'Edit monthly obligation',
+    addObligation: 'Add monthly obligation',
+    name: 'Name',
+    obligationNamePlaceholder: 'Example: rent, internet subscription, petrol',
+    amountPlaceholder200: 'Example: 200',
+    dueDay: 'Due day',
+    dueDayPlaceholder: 'Example: 27',
+    obligationNotePlaceholder: 'Example: auto-debited',
+    myObligations: 'My obligations',
+    activeMonthlyTotal: (amount: string) => `Active monthly total: ${amount}`,
+    noObligations: 'No obligations recorded.',
+    dayOfMonth: (day: number) => `Day ${day}`,
+    pause: 'Pause',
+    activate: 'Activate',
+    editMonthlyEntry: 'Edit monthly amount',
+    addMonthlyEntry: 'Add monthly amount',
+    amountPlaceholder500: 'Example: 500',
+    monthlyNotePlaceholder: 'Example: payday transfer',
+    cumulativeTotals: 'Cumulative totals',
+    thisMonthAndTotal: (monthTotal: string, total: string) =>
+      `This month ${monthTotal} — all time ${total}`,
+    history: 'History',
+    noMonthlyEntries: 'No monthly amounts yet.',
+    monthlyPlan: 'Monthly plan',
+    settingsLabels: {
+      monthlyIncome: 'Planned monthly income',
+      dailyBudget: 'Daily expenses budget',
+      investmentTarget: 'Investment target',
+      savingsTarget: 'Savings target',
+      charityTarget: 'Charity target',
+      reviewThreshold: 'Transaction review threshold',
+    } as Record<keyof LedgerState['settings'], string>,
+    settingsPlaceholder: 'Example: 1000',
+    yourData: 'Your data',
+    dataHelp:
+      'All data is stored in localStorage in this browser only. There is no account, no server and no tracking. Take a backup before clearing your browser data or switching devices.',
+    downloadBackup: 'Download JSON backup',
+    importBackup: 'Import backup',
+    loadDemo: 'Load demo data',
+    resetLedger: 'Reset ledger',
+    footerAbout: 'Daftari — an open-source personal-finance ledger.',
+    footerLocal: 'Your data is local and never leaves your device.',
+    msgSplitPersonRequired:
+      'Enter the other person’s name so the amount owed by them is added to debts.',
+    msgDebtPersonRequired: 'Enter the name of the person who owes the amount.',
+    msgTxUpdated: 'Transaction updated.',
+    msgTxAdded: 'Transaction added.',
+    confirmDeleteTx: 'Permanently delete this transaction from this browser?',
+    promptPersonWhoOwes: 'Name of the person who owes the amount:',
+    msgBankParseFailed:
+      'Couldn’t extract a clear amount from the text. Try entering the transaction manually.',
+    bankNote: 'Added from a bank message',
+    msgBankAddedReview: 'Added it to the review list so you can classify it yourself.',
+    msgBankAdded: 'Transaction added and classified automatically.',
+    msgBackupImported: 'Backup imported.',
+    msgBackupInvalid: 'The backup file is invalid.',
+    confirmLoadDemo: 'Replace your current data with fake demo data?',
+    confirmReset: 'Delete all ledger data from this browser?',
+  },
 };
 
-const MONTHLY_LABELS: Record<MonthlyEntryType, string> = {
-  investment: 'استثمار',
-  savings: 'ادخار',
-  charity: 'صدقة',
+type Strings = (typeof STRINGS)['ar'];
+
+const loadLang = (): Lang => {
+  try {
+    return localStorage.getItem('daftari-lang') === 'en' ? 'en' : 'ar';
+  } catch {
+    return 'ar';
+  }
 };
 
-const DEBT_LABELS: Record<DebtEntryType, string> = {
-  lent: 'أقرضته / دفعت عنه',
-  borrowed: 'اقترضت منه',
-  repayment_received: 'سدد لي',
-  repayment_made: 'سددت له',
-};
+const Req = ({ label }: { label: string }) => <span className="req">{label}</span>;
 
-const Req = () => <span className="req">إجباري</span>;
-
-const money = (value: number): string =>
-  new Intl.NumberFormat('ar-SA-u-nu-latn', {
-    style: 'currency',
-    currency: 'SAR',
-    maximumFractionDigits: 2,
-  }).format(value);
+const makeMoney =
+  (lang: Lang) =>
+  (value: number): string =>
+    new Intl.NumberFormat(lang === 'ar' ? 'ar-SA-u-nu-latn' : 'en-US', {
+      style: 'currency',
+      currency: 'SAR',
+      maximumFractionDigits: 2,
+    }).format(value);
 
 const todayString = (): string => {
   const now = new Date();
@@ -62,7 +372,17 @@ function download(filename: string, content: string, type: string) {
   URL.revokeObjectURL(url);
 }
 
-function Donut({ segments }: { segments: { label: string; value: number; color: string }[] }) {
+function Donut({
+  segments,
+  money,
+  ariaLabel,
+  caption,
+}: {
+  segments: { label: string; value: number; color: string }[];
+  money: (value: number) => string;
+  ariaLabel: string;
+  caption: string;
+}) {
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
   const radius = 70;
   const circumference = 2 * Math.PI * radius;
@@ -70,7 +390,7 @@ function Donut({ segments }: { segments: { label: string; value: number; color: 
 
   return (
     <div className="donut-wrap">
-      <svg viewBox="0 0 180 180" className="donut" role="img" aria-label="توزيع أقسام الدفتر">
+      <svg viewBox="0 0 180 180" className="donut" role="img" aria-label={ariaLabel}>
         <circle cx="90" cy="90" r={radius} className="donut-track" />
         {total > 0 &&
           segments
@@ -98,7 +418,7 @@ function Donut({ segments }: { segments: { label: string; value: number; color: 
           {money(total)}
         </text>
         <text x="90" y="108" textAnchor="middle" className="donut-caption">
-          إجمالي الأقسام
+          {caption}
         </text>
       </svg>
       <ul className="legend">
@@ -114,7 +434,17 @@ function Donut({ segments }: { segments: { label: string; value: number; color: 
   );
 }
 
-function Progress({ label, value, target }: { label: string; value: number; target: number }) {
+function Progress({
+  label,
+  value,
+  target,
+  money,
+}: {
+  label: string;
+  value: number;
+  target: number;
+  money: (value: number) => string;
+}) {
   const percent = target > 0 ? Math.min(100, (value / target) * 100) : 0;
   return (
     <div className="progress-row">
@@ -144,6 +474,9 @@ const emptyTxForm = () => ({
 });
 
 export default function App() {
+  const [lang, setLang] = useState<Lang>(loadLang);
+  const t: Strings = STRINGS[lang];
+  const money = useMemo(() => makeMoney(lang), [lang]);
   const [state, setState] = useState<LedgerState>(loadState);
   const [tab, setTab] = useState<Tab>('overview');
   const [month, setMonth] = useState(todayString().slice(0, 7));
@@ -177,6 +510,16 @@ export default function App() {
 
   useEffect(() => saveState(state), [state]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('daftari-lang', lang);
+    } catch {
+      // Language persistence is best-effort (e.g. storage unavailable).
+    }
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  }, [lang]);
+
   const totals = useMemo(
     () => monthTotals(state.transactions, month),
     [state.transactions, month],
@@ -200,16 +543,16 @@ export default function App() {
   const dailyAllowance = remainingDays > 0 ? remainingBudget / remainingDays : 0;
 
   const segments = [
-    { label: 'مصروفات يومية', value: totals.daily, color: '#0f766e' },
-    { label: 'التزامات', value: totals.obligations, color: '#2563eb' },
+    { label: t.kind.daily, value: totals.daily, color: '#0f766e' },
+    { label: t.kind.obligation, value: totals.obligations, color: '#2563eb' },
     {
-      label: 'استثمار',
+      label: t.monthly.investment,
       value: monthlyEntryTotal(state, 'investment', month),
       color: '#7c3aed',
     },
-    { label: 'ادخار', value: monthlyEntryTotal(state, 'savings', month), color: '#d97706' },
-    { label: 'صدقة', value: monthlyEntryTotal(state, 'charity', month), color: '#db2777' },
-    { label: 'ديون لي عند الناس', value: owedToMe, color: '#0891b2' },
+    { label: t.monthly.savings, value: monthlyEntryTotal(state, 'savings', month), color: '#d97706' },
+    { label: t.monthly.charity, value: monthlyEntryTotal(state, 'charity', month), color: '#db2777' },
+    { label: t.debtsOwedToMe, value: owedToMe, color: '#0891b2' },
   ];
 
   const submitTransaction = (event: React.FormEvent) => {
@@ -218,17 +561,17 @@ export default function App() {
     if (!(amount > 0)) return;
     const splitAmount = Number(txForm.splitAmount) || undefined;
     if (splitAmount && !txForm.splitPerson.trim()) {
-      setMessage('اكتب اسم الشخص الآخر عشان ينضاف المبلغ الذي عليه إلى الديون.');
+      setMessage(t.msgSplitPersonRequired);
       return;
     }
     if (txForm.kind === 'debt' && !txForm.splitPerson.trim()) {
-      setMessage('اكتب اسم الشخص الذي عليه المبلغ.');
+      setMessage(t.msgDebtPersonRequired);
       return;
     }
     const transaction: Transaction = {
       id: editingTxId ?? newId(),
       date: txForm.date,
-      title: txForm.title.trim() || txForm.category.trim() || KIND_LABELS[txForm.kind],
+      title: txForm.title.trim() || txForm.category.trim() || t.kind[txForm.kind],
       amount,
       kind: txForm.kind,
       category: txForm.category.trim(),
@@ -245,7 +588,7 @@ export default function App() {
     }));
     setTxForm(emptyTxForm());
     setEditingTxId(null);
-    setMessage(editingTxId ? 'تم تحديث العملية.' : 'تمت إضافة العملية.');
+    setMessage(editingTxId ? t.msgTxUpdated : t.msgTxAdded);
   };
 
   const editTransaction = (tx: Transaction) => {
@@ -265,7 +608,7 @@ export default function App() {
   };
 
   const deleteTransaction = (id: string) => {
-    if (!window.confirm('حذف هذه العملية نهائيًا من هذا المتصفح؟')) return;
+    if (!window.confirm(t.confirmDeleteTx)) return;
     setState((current) => ({
       ...current,
       transactions: current.transactions.filter((tx) => tx.id !== id),
@@ -275,7 +618,7 @@ export default function App() {
   const classify = (tx: Transaction, kind: TransactionKind) => {
     let splitPerson = tx.splitPerson;
     if (kind === 'debt' && !splitPerson) {
-      splitPerson = window.prompt('اسم الشخص الذي عليه المبلغ:')?.trim() || undefined;
+      splitPerson = window.prompt(t.promptPersonWhoOwes)?.trim() || undefined;
       if (!splitPerson) return;
     }
     setState((current) => ({
@@ -291,7 +634,7 @@ export default function App() {
   const addBankMessage = () => {
     const parsed = parseBankMessage(bankText, state.settings.reviewThreshold);
     if (!parsed.amount) {
-      setMessage('ما قدرت أستخرج مبلغًا واضحًا من النص. جرّب إدخال العملية يدويًا.');
+      setMessage(t.msgBankParseFailed);
       return;
     }
     const transaction: Transaction = {
@@ -301,7 +644,7 @@ export default function App() {
       amount: parsed.amount,
       kind: parsed.kind,
       category: '',
-      note: 'أُضيفت من نص رسالة بنكية',
+      note: t.bankNote,
       status: parsed.needsReview ? 'review' : 'confirmed',
     };
     setState((current) => ({
@@ -309,11 +652,7 @@ export default function App() {
       transactions: [transaction, ...current.transactions],
     }));
     setBankText('');
-    setMessage(
-      parsed.needsReview
-        ? 'أضفتها إلى قائمة المراجعة عشان تصنّفها بنفسك.'
-        : 'أضفت العملية وصنّفتها تلقائيًا.',
-    );
+    setMessage(parsed.needsReview ? t.msgBankAddedReview : t.msgBankAdded);
   };
 
   const importBackup = async (file: File | undefined) => {
@@ -324,9 +663,9 @@ export default function App() {
         throw new Error('invalid');
       }
       setState({ ...defaultState(), ...parsed });
-      setMessage('تم استيراد النسخة الاحتياطية.');
+      setMessage(t.msgBackupImported);
     } catch {
-      setMessage('ملف النسخة الاحتياطية غير صالح.');
+      setMessage(t.msgBackupInvalid);
     }
   };
 
@@ -335,32 +674,35 @@ export default function App() {
       <header className="hero">
         <div>
           <p className="eyebrow">Daftari Ledger</p>
-          <h1>دفتري</h1>
-          <p>مصروفاتك اليومية والتزاماتك وديونك وأهدافك الشهرية — في مكان واحد، وبياناتك تبقى في متصفحك.</p>
+          <h1>{t.appName}</h1>
+          <p>{t.tagline}</p>
         </div>
-        <label className="month-picker">
-          الشهر
-          <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
-        </label>
+        <div className="hero-actions">
+          <button
+            type="button"
+            className="lang-toggle"
+            aria-label={t.switchLanguage}
+            onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
+          >
+            {lang === 'ar' ? 'English' : 'العربية'}
+          </button>
+          <label className="month-picker">
+            {t.month}
+            <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+          </label>
+        </div>
       </header>
 
-      <nav className="tabs" aria-label="أقسام الدفتر">
+      <nav className="tabs" aria-label={t.tabsAria}>
         {(
-          [
-            ['overview', 'نظرة عامة'],
-            ['transactions', 'العمليات'],
-            ['debts', 'الديون'],
-            ['obligations', 'الالتزامات'],
-            ['goals', 'الأهداف الشهرية'],
-            ['settings', 'الإعدادات والبيانات'],
-          ] as [Tab, string][]
-        ).map(([value, label]) => (
+          ['overview', 'transactions', 'debts', 'obligations', 'goals', 'settings'] as Tab[]
+        ).map((value) => (
           <button
             key={value}
             className={tab === value ? 'active' : ''}
             onClick={() => setTab(value)}
           >
-            {label}
+            {t.tabs[value]}
             {value === 'transactions' && totals.reviewCount > 0
               ? ` (${totals.reviewCount})`
               : ''}
@@ -373,38 +715,38 @@ export default function App() {
       {tab === 'overview' && (
         <section className="grid">
           <article className="card span-2">
-            <h2>توزيع الشهر</h2>
-            <Donut segments={segments} />
+            <h2>{t.monthDistribution}</h2>
+            <Donut segments={segments} money={money} ariaLabel={t.donutAria} caption={t.donutCaption} />
           </article>
           <article className="card">
-            <h2>ميزانية المصروفات اليومية</h2>
+            <h2>{t.dailyBudgetTitle}</h2>
             <p className="big">{money(remainingBudget)}</p>
             <p className="muted">
-              المتبقي من {money(state.settings.dailyBudget)} — صرفت {money(totals.daily)}
+              {t.remainingOf(money(state.settings.dailyBudget), money(totals.daily))}
             </p>
-            <Progress label="المصروف" value={totals.daily} target={state.settings.dailyBudget} />
+            <Progress label={t.spent} value={totals.daily} target={state.settings.dailyBudget} money={money} />
             <p>
-              المسموح التقريبي لكل يوم متبقٍ: <strong>{money(Math.max(dailyAllowance, 0))}</strong>
+              {t.dailyAllowance} <strong>{money(Math.max(dailyAllowance, 0))}</strong>
             </p>
             {remainingBudget < 0 && (
-              <p className="danger">تجاوزت الميزانية بمقدار {money(Math.abs(remainingBudget))}.</p>
+              <p className="danger">{t.overBudget(money(Math.abs(remainingBudget)))}</p>
             )}
           </article>
           <article className="card">
-            <h2>ملخص الشهر</h2>
+            <h2>{t.monthSummary}</h2>
             <dl className="summary">
-              <div><dt>الدخل المخطط</dt><dd>{money(state.settings.monthlyIncome)}</dd></div>
-              <div><dt>التزامات مدفوعة</dt><dd>{money(totals.obligations)}</dd></div>
-              <div><dt>تحويلات داخلية</dt><dd>{money(totals.internal)}</dd></div>
-              <div><dt>دفعت عن غيري</dt><dd>{money(totals.debtPaidForOthers)}</dd></div>
-              <div><dt>بانتظار التصنيف</dt><dd>{totals.reviewCount} عملية — {money(totals.reviewAmount)}</dd></div>
+              <div><dt>{t.plannedIncome}</dt><dd>{money(state.settings.monthlyIncome)}</dd></div>
+              <div><dt>{t.obligationsPaid}</dt><dd>{money(totals.obligations)}</dd></div>
+              <div><dt>{t.internalTransfers}</dt><dd>{money(totals.internal)}</dd></div>
+              <div><dt>{t.paidForOthers}</dt><dd>{money(totals.debtPaidForOthers)}</dd></div>
+              <div><dt>{t.awaitingClassification}</dt><dd>{t.transactionsCount(totals.reviewCount, money(totals.reviewAmount))}</dd></div>
             </dl>
           </article>
           <article className="card span-2">
-            <h2>أهداف الشهر</h2>
-            <Progress label="استثمار" value={monthlyEntryTotal(state, 'investment', month)} target={state.settings.investmentTarget} />
-            <Progress label="ادخار" value={monthlyEntryTotal(state, 'savings', month)} target={state.settings.savingsTarget} />
-            <Progress label="صدقة" value={monthlyEntryTotal(state, 'charity', month)} target={state.settings.charityTarget} />
+            <h2>{t.monthGoals}</h2>
+            <Progress label={t.monthly.investment} value={monthlyEntryTotal(state, 'investment', month)} target={state.settings.investmentTarget} money={money} />
+            <Progress label={t.monthly.savings} value={monthlyEntryTotal(state, 'savings', month)} target={state.settings.savingsTarget} money={money} />
+            <Progress label={t.monthly.charity} value={monthlyEntryTotal(state, 'charity', month)} target={state.settings.charityTarget} money={money} />
           </article>
         </section>
       )}
@@ -412,53 +754,53 @@ export default function App() {
       {tab === 'transactions' && (
         <section className="stack">
           <article className="card">
-            <h2>{editingTxId ? 'تعديل عملية' : 'إضافة عملية'}</h2>
+            <h2>{editingTxId ? t.editTransaction : t.addTransaction}</h2>
             <form className="form-grid" onSubmit={submitTransaction}>
-              <label>العنوان<input value={txForm.title} onChange={(e) => setTxForm({ ...txForm, title: e.target.value })} placeholder="مثال: قهوة من مقهى الحي" /></label>
-              <label>المبلغ <Req /><input required type="number" min="0.01" step="0.01" placeholder="مثال: 25" value={txForm.amount} onChange={(e) => setTxForm({ ...txForm, amount: e.target.value })} /></label>
-              <label>التاريخ <Req /><input required type="date" value={txForm.date} onChange={(e) => setTxForm({ ...txForm, date: e.target.value })} /></label>
-              <label>النوع
+              <label>{t.title}<input value={txForm.title} onChange={(e) => setTxForm({ ...txForm, title: e.target.value })} placeholder={t.titlePlaceholder} /></label>
+              <label>{t.amount} <Req label={t.required} /><input required type="number" min="0.01" step="0.01" placeholder={t.amountPlaceholder25} value={txForm.amount} onChange={(e) => setTxForm({ ...txForm, amount: e.target.value })} /></label>
+              <label>{t.date} <Req label={t.required} /><input required type="date" value={txForm.date} onChange={(e) => setTxForm({ ...txForm, date: e.target.value })} /></label>
+              <label>{t.type}
                 <select value={txForm.kind} onChange={(e) => setTxForm({ ...txForm, kind: e.target.value as TransactionKind })}>
-                  {Object.entries(KIND_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  {(Object.entries(t.kind) as [TransactionKind, string][]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
-              <label>التصنيف<input value={txForm.category} onChange={(e) => setTxForm({ ...txForm, category: e.target.value })} placeholder="مثال: مقاهي، مطاعم، سيارة" /></label>
-              <label>{txForm.kind === 'debt' ? <>اسم الشخص الذي عليه المبلغ <Req /></> : 'اسم الشخص الآخر (إن شاركك الدفع)'}
-                <input value={txForm.splitPerson} onChange={(e) => setTxForm({ ...txForm, splitPerson: e.target.value })} placeholder="مثال: محمد" />
+              <label>{t.category}<input value={txForm.category} onChange={(e) => setTxForm({ ...txForm, category: e.target.value })} placeholder={t.categoryPlaceholder} /></label>
+              <label>{txForm.kind === 'debt' ? <>{t.personWhoOwes} <Req label={t.required} /></> : t.otherPersonShared}
+                <input value={txForm.splitPerson} onChange={(e) => setTxForm({ ...txForm, splitPerson: e.target.value })} placeholder={t.personPlaceholder} />
               </label>
               {txForm.kind !== 'debt' && (
-                <label>المبلغ الذي على الشخص الآخر
-                  <input type="number" min="0" step="0.01" value={txForm.splitAmount} onChange={(e) => setTxForm({ ...txForm, splitAmount: e.target.value })} placeholder="أدخل المبلغ الذي على الشخص الآخر — مثال: دفعت 60 منها 30 عليه" />
+                <label>{t.amountOnOther}
+                  <input type="number" min="0" step="0.01" value={txForm.splitAmount} onChange={(e) => setTxForm({ ...txForm, splitAmount: e.target.value })} placeholder={t.amountOnOtherPlaceholder} />
                 </label>
               )}
-              <label>ملاحظة<input placeholder="مثال: عشاء مع الأصدقاء" value={txForm.note} onChange={(e) => setTxForm({ ...txForm, note: e.target.value })} /></label>
-              <label className="check"><input type="checkbox" checked={txForm.needsReview} onChange={(e) => setTxForm({ ...txForm, needsReview: e.target.checked })} /> خلّها بانتظار التصنيف</label>
+              <label>{t.note}<input placeholder={t.notePlaceholderTx} value={txForm.note} onChange={(e) => setTxForm({ ...txForm, note: e.target.value })} /></label>
+              <label className="check"><input type="checkbox" checked={txForm.needsReview} onChange={(e) => setTxForm({ ...txForm, needsReview: e.target.checked })} /> {t.keepForReview}</label>
               <div className="actions">
-                <button className="primary" type="submit">{editingTxId ? 'حفظ التعديل' : 'إضافة'}</button>
-                {editingTxId && <button type="button" onClick={() => { setEditingTxId(null); setTxForm(emptyTxForm()); }}>إلغاء</button>}
+                <button className="primary" type="submit">{editingTxId ? t.saveEdit : t.add}</button>
+                {editingTxId && <button type="button" onClick={() => { setEditingTxId(null); setTxForm(emptyTxForm()); }}>{t.cancel}</button>}
               </div>
             </form>
           </article>
 
           <article className="card">
-            <h2>لصق رسالة خصم بنكية</h2>
-            <p className="muted">التحليل يتم محليًا في متصفحك. العمليات فوق {money(state.settings.reviewThreshold)} والتحويلات تروح لقائمة المراجعة، والبنزين يُحسب التزامًا خارج الميزانية اليومية.</p>
-            <textarea rows={4} value={bankText} onChange={(e) => setBankText(e.target.value)} placeholder="الصق نص رسالة الخصم هنا…" />
-            <button className="primary" onClick={addBankMessage}>تحليل وإضافة</button>
+            <h2>{t.pasteBankMessage}</h2>
+            <p className="muted">{t.bankHelp(money(state.settings.reviewThreshold))}</p>
+            <textarea rows={4} value={bankText} onChange={(e) => setBankText(e.target.value)} placeholder={t.bankPlaceholder} />
+            <button className="primary" onClick={addBankMessage}>{t.analyzeAndAdd}</button>
           </article>
 
           {reviewTransactions.length > 0 && (
             <article className="card warning-card">
-              <h2>بانتظار تصنيفك</h2>
+              <h2>{t.awaitingYourClassification}</h2>
               {reviewTransactions.map((tx) => (
                 <div className="list-row" key={tx.id}>
                   <div><strong>{tx.title}</strong><span>{tx.date} — {money(tx.amount)}</span></div>
                   <div className="actions wrap">
-                    <button onClick={() => classify(tx, 'daily')}>مصروفات يومية</button>
-                    <button onClick={() => classify(tx, 'obligation')}>التزامات</button>
-                    <button onClick={() => classify(tx, 'debt')}>دين على شخص</button>
-                    <button onClick={() => classify(tx, 'internal')}>تحويل داخلي</button>
-                    <button className="danger-button" onClick={() => deleteTransaction(tx.id)}>لا تحسبها</button>
+                    <button onClick={() => classify(tx, 'daily')}>{t.kind.daily}</button>
+                    <button onClick={() => classify(tx, 'obligation')}>{t.kind.obligation}</button>
+                    <button onClick={() => classify(tx, 'debt')}>{t.kind.debt}</button>
+                    <button onClick={() => classify(tx, 'internal')}>{t.kind.internal}</button>
+                    <button className="danger-button" onClick={() => deleteTransaction(tx.id)}>{t.dontCount}</button>
                   </div>
                 </div>
               ))}
@@ -467,22 +809,22 @@ export default function App() {
 
           <article className="card">
             <div className="row-between">
-              <h2>عمليات الشهر</h2>
-              <button onClick={() => download(`daftari-${month}.csv`, transactionsToCsv(monthTransactions), 'text/csv;charset=utf-8')}>تصدير CSV</button>
+              <h2>{t.monthTransactions}</h2>
+              <button onClick={() => download(`daftari-${month}.csv`, transactionsToCsv(monthTransactions), 'text/csv;charset=utf-8')}>{t.exportCsv}</button>
             </div>
-            {monthTransactions.length === 0 ? <p className="muted">لا توجد عمليات في هذا الشهر بعد.</p> : monthTransactions.map((tx) => (
+            {monthTransactions.length === 0 ? <p className="muted">{t.noTransactionsThisMonth}</p> : monthTransactions.map((tx) => (
               <div className="list-row" key={tx.id}>
                 <div>
                   <strong>{tx.title}</strong>
-                  <span>{tx.date} — {KIND_LABELS[tx.kind]}{tx.category ? ` — ${tx.category}` : ''}{tx.status === 'review' ? ' — بانتظار التصنيف' : ''}</span>
-                  {tx.splitPerson && <span>على {tx.splitPerson}: {money(tx.kind === 'debt' ? tx.amount : tx.splitAmount ?? 0)}</span>}
+                  <span>{tx.date} — {t.kind[tx.kind]}{tx.category ? ` — ${tx.category}` : ''}{tx.status === 'review' ? ` — ${t.awaitingClassification}` : ''}</span>
+                  {tx.splitPerson && <span>{t.onPerson(tx.splitPerson, money(tx.kind === 'debt' ? tx.amount : tx.splitAmount ?? 0))}</span>}
                 </div>
                 <div className="row-end">
                   <strong>{money(tx.amount)}</strong>
-                  {ownerAmount(tx) !== tx.amount && <span>عليّ: {money(ownerAmount(tx))}</span>}
+                  {ownerAmount(tx) !== tx.amount && <span>{t.onMe(money(ownerAmount(tx)))}</span>}
                   <div className="actions">
-                    <button onClick={() => editTransaction(tx)}>تعديل</button>
-                    <button className="danger-button" onClick={() => deleteTransaction(tx.id)}>حذف</button>
+                    <button onClick={() => editTransaction(tx)}>{t.edit}</button>
+                    <button className="danger-button" onClick={() => deleteTransaction(tx.id)}>{t.delete}</button>
                   </div>
                 </div>
               </div>
@@ -494,16 +836,16 @@ export default function App() {
       {tab === 'debts' && (
         <section className="grid">
           <article className="card">
-            <h2>الأرصدة</h2>
-            {balances.length === 0 ? <p className="muted">لا توجد ديون مسجلة.</p> : balances.map((item) => (
+            <h2>{t.balances}</h2>
+            {balances.length === 0 ? <p className="muted">{t.noDebts}</p> : balances.map((item) => (
               <div className="list-row" key={item.person}>
                 <strong>{item.person}</strong>
-                <span>{item.balance > 0 ? `عليه لي ${money(item.balance)}` : `عليّ له ${money(Math.abs(item.balance))}`}</span>
+                <span>{item.balance > 0 ? t.owesMe(money(item.balance)) : t.iOwe(money(Math.abs(item.balance)))}</span>
               </div>
             ))}
           </article>
           <article className="card">
-            <h2>{editingDebtId ? 'تعديل حركة دين' : 'إضافة حركة دين'}</h2>
+            <h2>{editingDebtId ? t.editDebtEntry : t.addDebtEntry}</h2>
             <form className="form-grid" onSubmit={(e) => {
               e.preventDefault();
               if (!debtForm.person.trim() || !(Number(debtForm.amount) > 0)) return;
@@ -512,24 +854,24 @@ export default function App() {
               setDebtForm({ ...debtForm, person: '', amount: '', note: '' });
               setEditingDebtId(null);
             }}>
-              <label>اسم الشخص <Req /><input required placeholder="مثال: محمد" value={debtForm.person} onChange={(e) => setDebtForm({ ...debtForm, person: e.target.value })} /></label>
-              <label>المبلغ <Req /><input required type="number" min="0.01" step="0.01" placeholder="مثال: 100" value={debtForm.amount} onChange={(e) => setDebtForm({ ...debtForm, amount: e.target.value })} /></label>
-              <label>النوع<select value={debtForm.type} onChange={(e) => setDebtForm({ ...debtForm, type: e.target.value as DebtEntryType })}>{Object.entries(DEBT_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-              <label>التاريخ <Req /><input required type="date" value={debtForm.date} onChange={(e) => setDebtForm({ ...debtForm, date: e.target.value })} /></label>
-              <label>فئة / مجموعة<input placeholder="مثال: أصدقاء، عائلة، عمل" value={debtForm.group} onChange={(e) => setDebtForm({ ...debtForm, group: e.target.value })} /></label>
-              <label>ملاحظة<input placeholder="مثال: دفعت عنه تذكرة" value={debtForm.note} onChange={(e) => setDebtForm({ ...debtForm, note: e.target.value })} /></label>
+              <label>{t.personName} <Req label={t.required} /><input required placeholder={t.personPlaceholder} value={debtForm.person} onChange={(e) => setDebtForm({ ...debtForm, person: e.target.value })} /></label>
+              <label>{t.amount} <Req label={t.required} /><input required type="number" min="0.01" step="0.01" placeholder={t.amountPlaceholder100} value={debtForm.amount} onChange={(e) => setDebtForm({ ...debtForm, amount: e.target.value })} /></label>
+              <label>{t.type}<select value={debtForm.type} onChange={(e) => setDebtForm({ ...debtForm, type: e.target.value as DebtEntryType })}>{(Object.entries(t.debtType) as [DebtEntryType, string][]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label>{t.date} <Req label={t.required} /><input required type="date" value={debtForm.date} onChange={(e) => setDebtForm({ ...debtForm, date: e.target.value })} /></label>
+              <label>{t.group}<input placeholder={t.groupPlaceholder} value={debtForm.group} onChange={(e) => setDebtForm({ ...debtForm, group: e.target.value })} /></label>
+              <label>{t.note}<input placeholder={t.debtNotePlaceholder} value={debtForm.note} onChange={(e) => setDebtForm({ ...debtForm, note: e.target.value })} /></label>
               <div className="actions">
-                <button className="primary" type="submit">{editingDebtId ? 'حفظ التعديل' : 'إضافة'}</button>
-                {editingDebtId && <button type="button" onClick={() => { setEditingDebtId(null); setDebtForm({ date: todayString(), person: '', group: '', amount: '', type: 'lent', note: '' }); }}>إلغاء</button>}
+                <button className="primary" type="submit">{editingDebtId ? t.saveEdit : t.add}</button>
+                {editingDebtId && <button type="button" onClick={() => { setEditingDebtId(null); setDebtForm({ date: todayString(), person: '', group: '', amount: '', type: 'lent', note: '' }); }}>{t.cancel}</button>}
               </div>
             </form>
           </article>
           <article className="card span-2">
-            <h2>حركات الديون اليدوية</h2>
-            {state.debtEntries.length === 0 ? <p className="muted">لا توجد حركات يدوية.</p> : state.debtEntries.map((entry) => (
+            <h2>{t.manualDebtEntries}</h2>
+            {state.debtEntries.length === 0 ? <p className="muted">{t.noManualEntries}</p> : state.debtEntries.map((entry) => (
               <div className="list-row" key={entry.id}>
-                <div><strong>{entry.person}</strong><span>{entry.date} — {DEBT_LABELS[entry.type]}{entry.group ? ` — ${entry.group}` : ''}</span></div>
-                <div className="row-end"><strong>{money(entry.amount)}</strong><div className="actions"><button onClick={() => { setEditingDebtId(entry.id); setDebtForm({ date: entry.date, person: entry.person, group: entry.group, amount: String(entry.amount), type: entry.type, note: entry.note }); }}>تعديل</button><button className="danger-button" onClick={() => setState((current) => ({ ...current, debtEntries: current.debtEntries.filter((item) => item.id !== entry.id) }))}>حذف</button></div></div>
+                <div><strong>{entry.person}</strong><span>{entry.date} — {t.debtType[entry.type]}{entry.group ? ` — ${entry.group}` : ''}</span></div>
+                <div className="row-end"><strong>{money(entry.amount)}</strong><div className="actions"><button onClick={() => { setEditingDebtId(entry.id); setDebtForm({ date: entry.date, person: entry.person, group: entry.group, amount: String(entry.amount), type: entry.type, note: entry.note }); }}>{t.edit}</button><button className="danger-button" onClick={() => setState((current) => ({ ...current, debtEntries: current.debtEntries.filter((item) => item.id !== entry.id) }))}>{t.delete}</button></div></div>
               </div>
             ))}
           </article>
@@ -539,7 +881,7 @@ export default function App() {
       {tab === 'obligations' && (
         <section className="grid">
           <article className="card">
-            <h2>{editingObligationId ? 'تعديل التزام شهري' : 'إضافة التزام شهري'}</h2>
+            <h2>{editingObligationId ? t.editObligation : t.addObligation}</h2>
             <form className="form-grid" onSubmit={(e) => {
               e.preventDefault();
               if (!obligationForm.name.trim() || !(Number(obligationForm.amount) > 0)) return;
@@ -547,26 +889,26 @@ export default function App() {
               setObligationForm({ name: '', amount: '', dueDay: '', note: '' });
               setEditingObligationId(null);
             }}>
-              <label>الاسم <Req /><input required placeholder="مثال: إيجار، اشتراك إنترنت، بنزين" value={obligationForm.name} onChange={(e) => setObligationForm({ ...obligationForm, name: e.target.value })} /></label>
-              <label>المبلغ <Req /><input required type="number" min="0.01" step="0.01" placeholder="مثال: 200" value={obligationForm.amount} onChange={(e) => setObligationForm({ ...obligationForm, amount: e.target.value })} /></label>
-              <label>يوم الاستحقاق<input type="number" min="1" max="31" placeholder="مثال: 27" value={obligationForm.dueDay} onChange={(e) => setObligationForm({ ...obligationForm, dueDay: e.target.value })} /></label>
-              <label>ملاحظة<input placeholder="مثال: يُخصم تلقائيًا" value={obligationForm.note} onChange={(e) => setObligationForm({ ...obligationForm, note: e.target.value })} /></label>
+              <label>{t.name} <Req label={t.required} /><input required placeholder={t.obligationNamePlaceholder} value={obligationForm.name} onChange={(e) => setObligationForm({ ...obligationForm, name: e.target.value })} /></label>
+              <label>{t.amount} <Req label={t.required} /><input required type="number" min="0.01" step="0.01" placeholder={t.amountPlaceholder200} value={obligationForm.amount} onChange={(e) => setObligationForm({ ...obligationForm, amount: e.target.value })} /></label>
+              <label>{t.dueDay}<input type="number" min="1" max="31" placeholder={t.dueDayPlaceholder} value={obligationForm.dueDay} onChange={(e) => setObligationForm({ ...obligationForm, dueDay: e.target.value })} /></label>
+              <label>{t.note}<input placeholder={t.obligationNotePlaceholder} value={obligationForm.note} onChange={(e) => setObligationForm({ ...obligationForm, note: e.target.value })} /></label>
               <div className="actions">
-                <button className="primary" type="submit">{editingObligationId ? 'حفظ التعديل' : 'إضافة'}</button>
-                {editingObligationId && <button type="button" onClick={() => { setEditingObligationId(null); setObligationForm({ name: '', amount: '', dueDay: '', note: '' }); }}>إلغاء</button>}
+                <button className="primary" type="submit">{editingObligationId ? t.saveEdit : t.add}</button>
+                {editingObligationId && <button type="button" onClick={() => { setEditingObligationId(null); setObligationForm({ name: '', amount: '', dueDay: '', note: '' }); }}>{t.cancel}</button>}
               </div>
             </form>
           </article>
           <article className="card">
-            <h2>التزاماتي</h2>
-            <p className="muted">إجمالي النشطة شهريًا: {money(state.obligations.filter((item) => item.active).reduce((sum, item) => sum + item.amount, 0))}</p>
-            {state.obligations.length === 0 ? <p className="muted">لا توجد التزامات مسجلة.</p> : state.obligations.map((item) => (
+            <h2>{t.myObligations}</h2>
+            <p className="muted">{t.activeMonthlyTotal(money(state.obligations.filter((item) => item.active).reduce((sum, item) => sum + item.amount, 0)))}</p>
+            {state.obligations.length === 0 ? <p className="muted">{t.noObligations}</p> : state.obligations.map((item) => (
               <div className="list-row" key={item.id}>
-                <div><strong>{item.name}</strong><span>{money(item.amount)}{item.dueDay ? ` — يوم ${item.dueDay}` : ''}</span></div>
+                <div><strong>{item.name}</strong><span>{money(item.amount)}{item.dueDay ? ` — ${t.dayOfMonth(item.dueDay)}` : ''}</span></div>
                 <div className="actions">
-                  <button onClick={() => { setEditingObligationId(item.id); setObligationForm({ name: item.name, amount: String(item.amount), dueDay: item.dueDay ? String(item.dueDay) : '', note: item.note }); }}>تعديل</button>
-                  <button onClick={() => setState((current) => ({ ...current, obligations: current.obligations.map((o) => o.id === item.id ? { ...o, active: !o.active } : o) }))}>{item.active ? 'إيقاف' : 'تفعيل'}</button>
-                  <button className="danger-button" onClick={() => setState((current) => ({ ...current, obligations: current.obligations.filter((o) => o.id !== item.id) }))}>حذف</button>
+                  <button onClick={() => { setEditingObligationId(item.id); setObligationForm({ name: item.name, amount: String(item.amount), dueDay: item.dueDay ? String(item.dueDay) : '', note: item.note }); }}>{t.edit}</button>
+                  <button onClick={() => setState((current) => ({ ...current, obligations: current.obligations.map((o) => o.id === item.id ? { ...o, active: !o.active } : o) }))}>{item.active ? t.pause : t.activate}</button>
+                  <button className="danger-button" onClick={() => setState((current) => ({ ...current, obligations: current.obligations.filter((o) => o.id !== item.id) }))}>{t.delete}</button>
                 </div>
               </div>
             ))}
@@ -577,7 +919,7 @@ export default function App() {
       {tab === 'goals' && (
         <section className="grid">
           <article className="card">
-            <h2>{editingMonthlyId ? 'تعديل مبلغ شهري' : 'إضافة مبلغ شهري'}</h2>
+            <h2>{editingMonthlyId ? t.editMonthlyEntry : t.addMonthlyEntry}</h2>
             <form className="form-grid" onSubmit={(e) => {
               e.preventDefault();
               if (!(Number(monthlyForm.amount) > 0)) return;
@@ -586,28 +928,28 @@ export default function App() {
               setMonthlyForm({ ...monthlyForm, amount: '', note: '' });
               setEditingMonthlyId(null);
             }}>
-              <label>النوع<select value={monthlyForm.type} onChange={(e) => setMonthlyForm({ ...monthlyForm, type: e.target.value as MonthlyEntryType })}>{Object.entries(MONTHLY_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-              <label>الشهر <Req /><input required type="month" value={monthlyForm.month} onChange={(e) => setMonthlyForm({ ...monthlyForm, month: e.target.value })} /></label>
-              <label>المبلغ <Req /><input required type="number" min="0.01" step="0.01" placeholder="مثال: 500" value={monthlyForm.amount} onChange={(e) => setMonthlyForm({ ...monthlyForm, amount: e.target.value })} /></label>
-              <label>ملاحظة<input placeholder="مثال: تحويل يوم الراتب" value={monthlyForm.note} onChange={(e) => setMonthlyForm({ ...monthlyForm, note: e.target.value })} /></label>
+              <label>{t.type}<select value={monthlyForm.type} onChange={(e) => setMonthlyForm({ ...monthlyForm, type: e.target.value as MonthlyEntryType })}>{(Object.entries(t.monthly) as [MonthlyEntryType, string][]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+              <label>{t.month} <Req label={t.required} /><input required type="month" value={monthlyForm.month} onChange={(e) => setMonthlyForm({ ...monthlyForm, month: e.target.value })} /></label>
+              <label>{t.amount} <Req label={t.required} /><input required type="number" min="0.01" step="0.01" placeholder={t.amountPlaceholder500} value={monthlyForm.amount} onChange={(e) => setMonthlyForm({ ...monthlyForm, amount: e.target.value })} /></label>
+              <label>{t.note}<input placeholder={t.monthlyNotePlaceholder} value={monthlyForm.note} onChange={(e) => setMonthlyForm({ ...monthlyForm, note: e.target.value })} /></label>
               <div className="actions">
-                <button className="primary" type="submit">{editingMonthlyId ? 'حفظ التعديل' : 'إضافة'}</button>
-                {editingMonthlyId && <button type="button" onClick={() => { setEditingMonthlyId(null); setMonthlyForm({ month: todayString().slice(0, 7), type: 'investment', amount: '', note: '' }); }}>إلغاء</button>}
+                <button className="primary" type="submit">{editingMonthlyId ? t.saveEdit : t.add}</button>
+                {editingMonthlyId && <button type="button" onClick={() => { setEditingMonthlyId(null); setMonthlyForm({ month: todayString().slice(0, 7), type: 'investment', amount: '', note: '' }); }}>{t.cancel}</button>}
               </div>
             </form>
           </article>
           <article className="card">
-            <h2>المجاميع التراكمية</h2>
-            {(Object.keys(MONTHLY_LABELS) as MonthlyEntryType[]).map((type) => (
-              <div className="list-row" key={type}><strong>{MONTHLY_LABELS[type]}</strong><span>هذا الشهر {money(monthlyEntryTotal(state, type, month))} — الكل {money(monthlyEntryTotal(state, type))}</span></div>
+            <h2>{t.cumulativeTotals}</h2>
+            {(Object.keys(t.monthly) as MonthlyEntryType[]).map((type) => (
+              <div className="list-row" key={type}><strong>{t.monthly[type]}</strong><span>{t.thisMonthAndTotal(money(monthlyEntryTotal(state, type, month)), money(monthlyEntryTotal(state, type)))}</span></div>
             ))}
           </article>
           <article className="card span-2">
-            <h2>السجل</h2>
-            {state.monthlyEntries.length === 0 ? <p className="muted">لا توجد مبالغ شهرية بعد.</p> : [...state.monthlyEntries].sort((a, b) => b.month.localeCompare(a.month)).map((entry) => (
+            <h2>{t.history}</h2>
+            {state.monthlyEntries.length === 0 ? <p className="muted">{t.noMonthlyEntries}</p> : [...state.monthlyEntries].sort((a, b) => b.month.localeCompare(a.month)).map((entry) => (
               <div className="list-row" key={entry.id}>
-                <div><strong>{MONTHLY_LABELS[entry.type]}</strong><span>{entry.month}{entry.note ? ` — ${entry.note}` : ''}</span></div>
-                <div className="row-end"><strong>{money(entry.amount)}</strong><div className="actions"><button onClick={() => { setEditingMonthlyId(entry.id); setMonthlyForm({ month: entry.month, type: entry.type, amount: String(entry.amount), note: entry.note }); }}>تعديل</button><button className="danger-button" onClick={() => setState((current) => ({ ...current, monthlyEntries: current.monthlyEntries.filter((item) => item.id !== entry.id) }))}>حذف</button></div></div>
+                <div><strong>{t.monthly[entry.type]}</strong><span>{entry.month}{entry.note ? ` — ${entry.note}` : ''}</span></div>
+                <div className="row-end"><strong>{money(entry.amount)}</strong><div className="actions"><button onClick={() => { setEditingMonthlyId(entry.id); setMonthlyForm({ month: entry.month, type: entry.type, amount: String(entry.amount), note: entry.note }); }}>{t.edit}</button><button className="danger-button" onClick={() => setState((current) => ({ ...current, monthlyEntries: current.monthlyEntries.filter((item) => item.id !== entry.id) }))}>{t.delete}</button></div></div>
               </div>
             ))}
           </article>
@@ -617,40 +959,40 @@ export default function App() {
       {tab === 'settings' && (
         <section className="grid">
           <article className="card">
-            <h2>الخطة الشهرية</h2>
+            <h2>{t.monthlyPlan}</h2>
             <div className="form-grid">
               {(
                 [
-                  ['monthlyIncome', 'الدخل الشهري المخطط'],
-                  ['dailyBudget', 'ميزانية المصروفات اليومية'],
-                  ['investmentTarget', 'هدف الاستثمار'],
-                  ['savingsTarget', 'هدف الادخار'],
-                  ['charityTarget', 'هدف الصدقة'],
-                  ['reviewThreshold', 'حد مراجعة العمليات'],
-                ] as [keyof LedgerState['settings'], string][]
-              ).map(([key, label]) => (
-                <label key={key}>{label}
-                  <input type="number" min="0" step="0.01" placeholder="مثال: 1000" value={state.settings[key]} onChange={(e) => setState((current) => ({ ...current, settings: { ...current.settings, [key]: Number(e.target.value) || 0 } }))} />
+                  'monthlyIncome',
+                  'dailyBudget',
+                  'investmentTarget',
+                  'savingsTarget',
+                  'charityTarget',
+                  'reviewThreshold',
+                ] as (keyof LedgerState['settings'])[]
+              ).map((key) => (
+                <label key={key}>{t.settingsLabels[key]}
+                  <input type="number" min="0" step="0.01" placeholder={t.settingsPlaceholder} value={state.settings[key]} onChange={(e) => setState((current) => ({ ...current, settings: { ...current.settings, [key]: Number(e.target.value) || 0 } }))} />
                 </label>
               ))}
             </div>
           </article>
           <article className="card">
-            <h2>بياناتك</h2>
-            <p className="muted">كل البيانات محفوظة في localStorage داخل هذا المتصفح فقط. لا يوجد حساب ولا خادم ولا تتبع. خذ نسخة احتياطية قبل مسح بيانات المتصفح أو تغيير الجهاز.</p>
+            <h2>{t.yourData}</h2>
+            <p className="muted">{t.dataHelp}</p>
             <div className="actions wrap">
-              <button onClick={() => download('daftari-backup.json', JSON.stringify(state, null, 2), 'application/json')}>تنزيل نسخة احتياطية JSON</button>
-              <label className="file-button">استيراد نسخة احتياطية<input type="file" accept="application/json" onChange={(e) => void importBackup(e.target.files?.[0])} /></label>
-              <button onClick={() => { if (window.confirm('استبدال بياناتك الحالية ببيانات تجريبية وهمية؟')) setState(demoState()); }}>تحميل بيانات تجريبية</button>
-              <button className="danger-button" onClick={() => { if (window.confirm('حذف كل بيانات الدفتر من هذا المتصفح؟')) setState(defaultState()); }}>تصفير الدفتر</button>
+              <button onClick={() => download('daftari-backup.json', JSON.stringify(state, null, 2), 'application/json')}>{t.downloadBackup}</button>
+              <label className="file-button">{t.importBackup}<input type="file" accept="application/json" onChange={(e) => void importBackup(e.target.files?.[0])} /></label>
+              <button onClick={() => { if (window.confirm(t.confirmLoadDemo)) setState(demoState()); }}>{t.loadDemo}</button>
+              <button className="danger-button" onClick={() => { if (window.confirm(t.confirmReset)) setState(defaultState()); }}>{t.resetLedger}</button>
             </div>
           </article>
         </section>
       )}
 
       <footer>
-        <span>دفتري — مشروع مفتوح المصدر لإدارة المصروفات الشخصية بالعربية.</span>
-        <span>البيانات محلية ولا تغادر جهازك.</span>
+        <span>{t.footerAbout}</span>
+        <span>{t.footerLocal}</span>
       </footer>
     </main>
   );
