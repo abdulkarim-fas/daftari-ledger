@@ -1,7 +1,7 @@
 /* Daftari Ledger service worker — offline app shell.
    Cache-first for same-origin GET requests; navigations fall back to the
    cached index so the installed app opens without a network. */
-const CACHE = 'daftari-ledger-v1';
+const CACHE = 'daftari-ledger-v2';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
