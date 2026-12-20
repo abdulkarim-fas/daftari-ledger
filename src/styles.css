@@ -246,7 +246,14 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .hero, .tabs { width: 100%; }
 .legend li { grid-template-columns: 14px minmax(0, 1fr) auto; }
 .summary div, .list-row, .row-between { min-width: 0; }
-.summary dd, .legend strong { white-space: nowrap; }
+.summary dt { flex: 0 1 auto; min-width: 0; }
+.summary dd {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.legend strong { white-space: nowrap; }
 input, select, textarea { min-width: 0; }
 @media (max-width: 760px) {
   .month-picker { min-width: 0; width: 100%; }
