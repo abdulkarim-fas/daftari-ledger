@@ -1,7 +1,9 @@
 /* Daftari Ledger service worker — offline app shell.
-   Cache-first for same-origin GET requests; navigations fall back to the
-   cached index so the installed app opens without a network. */
-const CACHE = 'daftari-ledger-v2';
+   Navigations are network-first so a newly deployed fix shows on the next
+   refresh instead of one load later; hashed assets stay cache-first with a
+   background refresh, and the cached index keeps the installed app opening
+   without a network. */
+const CACHE = 'daftari-ledger-v3';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -28,19 +30,23 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  const network = fetch(request)
+    .then((response) => {
+      if (response && response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(request, copy));
+      }
+      return response;
+    })
+    .catch(async () => (await caches.match(request, { ignoreSearch: request.mode === 'navigate' })) || caches.match('./index.html'));
+
+  if (request.mode === 'navigate') {
+    // Fresh page first; the cache is only the offline fallback.
+    event.respondWith(network);
+    return;
+  }
+
   event.respondWith(
-    caches.match(request, { ignoreSearch: request.mode === 'navigate' }).then((cached) => {
-      const network = fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached || caches.match('./index.html'));
-      // App shell & hashed assets: cache-first, refresh in background.
-      return cached || network;
-    }),
+    caches.match(request).then((cached) => cached || network),
   );
 });
