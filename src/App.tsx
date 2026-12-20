@@ -9,7 +9,9 @@ import type {
   TransactionKind,
 } from './types';
 import {
+  aliasKey,
   debtBalances,
+  displayTitle,
   monthTotals,
   monthlyEntryTotal,
   ownerAmount,
@@ -80,6 +82,10 @@ const STRINGS = {
     addTransaction: 'إضافة عملية',
     title: 'العنوان',
     titlePlaceholder: 'مثال: قهوة من مقهى الحي',
+    aliasName: 'اسم بديل دائم (اختياري)',
+    aliasPlaceholder: 'مثال: محل ملك البطاطس',
+    aliasHelp: 'إذا كان اسم العملية اسم صاحب المحل، اكتب هنا الاسم الذي تعرفه به. يُحفظ دائمًا ويظهر بدل الاسم الأصلي في كل عملية قادمة بنفس الاسم، ويبقى الأصلي ظاهرًا تحتها. امسحه وحفظ لإلغائه.',
+    originalName: (name: string) => `الأصلي: ${name}`,
     amount: 'المبلغ',
     amountPlaceholder25: 'مثال: 25',
     date: 'التاريخ',
@@ -225,6 +231,7 @@ const STRINGS = {
       'تصنيف العمليات وقائمة مراجعة للعمليات الكبيرة والتحويلات',
       'لصق أو مشاركة رسالة خصم بنكية وتحليلها محليًا',
       'ديون بأرصدة لكل شخص وتقسيم المدفوع المشترك',
+      'اسم بديل دائم لأي محل أو صاحب محل يظهر بدل اسمه الأصلي دائمًا',
       'التزامات شهرية مع تذكير قبل الاستحقاق',
       'أهداف استثمار وادخار وصدقة بمجاميع تراكمية',
       'بحث وفلترة وتكرار العمليات وتصدير CSV ونسخة احتياطية JSON',
@@ -353,6 +360,10 @@ const STRINGS = {
     addTransaction: 'Add transaction',
     title: 'Title',
     titlePlaceholder: 'Example: coffee from the neighborhood café',
+    aliasName: 'Permanent alias (optional)',
+    aliasPlaceholder: 'Example: Potato King shop',
+    aliasHelp: 'If the transaction name is the shop owner’s name, write the name you know it by. It is saved permanently and shown instead of the original on every future transaction with the same name, with the original kept underneath. Clear it and save to remove it.',
+    originalName: (name: string) => `Original: ${name}`,
     amount: 'Amount',
     amountPlaceholder25: 'Example: 25',
     date: 'Date',
@@ -501,6 +512,7 @@ const STRINGS = {
       'Transaction classification with a review list for large spends and transfers',
       'Paste or share a bank debit message and analyze it locally',
       'Per-person debt balances and shared-payment splitting',
+      'A permanent alias for any shop or shop owner, always shown instead of the original name',
       'Monthly obligations with due-date reminders',
       'Investment, savings and charity goals with cumulative totals',
       'Search, filtering, repeating transactions, CSV export and JSON backup',
@@ -718,6 +730,7 @@ function Progress({
 const emptyTxForm = () => ({
   date: todayString(),
   title: '',
+  alias: '',
   amount: '',
   kind: 'daily' as TransactionKind,
   category: '',
@@ -944,7 +957,7 @@ export default function App() {
     if (txKindFilter !== 'all' && tx.kind !== txKindFilter) return false;
     const query = txSearch.trim().toLowerCase();
     if (!query) return true;
-    return [tx.title, tx.category, tx.note, tx.splitPerson ?? '']
+    return [tx.title, displayTitle(tx, state.aliases), tx.category, tx.note, tx.splitPerson ?? '']
       .join(' ')
       .toLowerCase()
       .includes(query);
@@ -988,12 +1001,19 @@ export default function App() {
       splitPerson: txForm.splitPerson.trim() || undefined,
       splitAmount: txForm.kind === 'debt' ? undefined : splitAmount,
     };
-    setState((current) => ({
-      ...current,
-      transactions: editingTxId
-        ? current.transactions.map((tx) => (tx.id === editingTxId ? transaction : tx))
-        : [transaction, ...current.transactions],
-    }));
+    const alias = txForm.alias.trim();
+    setState((current) => {
+      const aliases = { ...current.aliases };
+      if (alias) aliases[aliasKey(transaction.title)] = alias;
+      else if (editingTxId) delete aliases[aliasKey(transaction.title)];
+      return {
+        ...current,
+        aliases,
+        transactions: editingTxId
+          ? current.transactions.map((tx) => (tx.id === editingTxId ? transaction : tx))
+          : [transaction, ...current.transactions],
+      };
+    });
     setTxForm(emptyTxForm());
     setEditingTxId(null);
     setMessage(editingTxId ? t.msgTxUpdated : t.msgTxAdded);
@@ -1004,6 +1024,7 @@ export default function App() {
     setTxForm({
       date: tx.date,
       title: tx.title,
+      alias: state.aliases[aliasKey(tx.title)] ?? '',
       amount: String(tx.amount),
       kind: tx.kind,
       category: tx.category,
@@ -1081,7 +1102,7 @@ export default function App() {
       const fallback = defaultState();
       const settings = { ...fallback.settings, ...parsed.settings };
       if (!CURRENCIES.includes(settings.currency)) settings.currency = 'SAR';
-      setState({ ...fallback, ...parsed, settings });
+      setState({ ...fallback, ...parsed, settings, aliases: parsed.aliases && typeof parsed.aliases === 'object' ? parsed.aliases : {} });
       setMessage(t.msgBackupImported);
     } catch {
       setMessage(t.msgBackupInvalid);
@@ -1294,6 +1315,7 @@ export default function App() {
             <h2>{editingTxId ? t.editTransaction : t.addTransaction}</h2>
             <form className="form-grid" onSubmit={submitTransaction}>
               <label>{t.title}<input value={txForm.title} onChange={(e) => setTxForm({ ...txForm, title: e.target.value })} placeholder={t.titlePlaceholder} /></label>
+              <label>{t.aliasName}<input value={txForm.alias} onChange={(e) => setTxForm({ ...txForm, alias: e.target.value })} placeholder={t.aliasPlaceholder} /><span className="field-help">{t.aliasHelp}</span></label>
               <label>{t.amount} <Req label={t.required} /><input required type="number" min="0.01" step="0.01" placeholder={t.amountPlaceholder25} value={txForm.amount} onChange={(e) => setTxForm({ ...txForm, amount: e.target.value })} /></label>
               <label>{t.date} <Req label={t.required} /><input required type="date" value={txForm.date} onChange={(e) => setTxForm({ ...txForm, date: e.target.value })} /></label>
               <label>{t.type}
@@ -1349,7 +1371,7 @@ export default function App() {
               <h2>{t.awaitingYourClassification}</h2>
               {reviewTransactions.map((tx) => (
                 <div className="list-row" key={tx.id}>
-                  <div><strong>{tx.title}</strong><span>{tx.date} — {money(tx.amount)}</span></div>
+                  <div><strong>{displayTitle(tx, state.aliases)}</strong>{displayTitle(tx, state.aliases) !== tx.title && <span>{t.originalName(tx.title)}</span>}<span>{tx.date} — {money(tx.amount)}</span></div>
                   <div className="actions wrap">
                     <button onClick={() => classify(tx, 'daily')}>{t.kind.daily}</button>
                     <button onClick={() => classify(tx, 'obligation')}>{t.kind.obligation}</button>
@@ -1365,7 +1387,7 @@ export default function App() {
           <article className="card">
             <div className="row-between">
               <h2>{t.monthTransactions}</h2>
-              <button onClick={() => download(`daftari-${month}.csv`, transactionsToCsv(monthTransactions), 'text/csv;charset=utf-8')}>{t.exportCsv}</button>
+              <button onClick={() => download(`daftari-${month}.csv`, transactionsToCsv(monthTransactions, state.aliases), 'text/csv;charset=utf-8')}>{t.exportCsv}</button>
             </div>
             <div className="form-grid search-row">
               <label>{t.searchTransactions}
@@ -1381,7 +1403,8 @@ export default function App() {
             {monthTransactions.length === 0 ? <p className="muted">{t.noTransactionsThisMonth}</p> : visibleTransactions.length === 0 ? <p className="muted">{t.noMatchingTransactions}</p> : visibleTransactions.map((tx) => (
               <div className="list-row" key={tx.id}>
                 <div>
-                  <strong>{tx.title}</strong>
+                  <strong>{displayTitle(tx, state.aliases)}</strong>
+                  {displayTitle(tx, state.aliases) !== tx.title && <span>{t.originalName(tx.title)}</span>}
                   <span>{tx.date} — {t.kind[tx.kind]}{tx.category ? ` — ${tx.category}` : ''}{tx.status === 'review' ? ` — ${t.awaitingClassification}` : ''}</span>
                   {tx.splitPerson && <span>{t.onPerson(tx.splitPerson, money(tx.kind === 'debt' ? tx.amount : tx.splitAmount ?? 0))}</span>}
                 </div>

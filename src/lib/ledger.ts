@@ -11,6 +11,17 @@ export const roundMoney = (value: number): number =>
 
 export const monthOf = (date: string): string => date.slice(0, 7);
 
+/** Normalized key for a merchant/payee alias, so casing/spacing differences still match. */
+export const aliasKey = (name: string): string => name.trim().toLowerCase();
+
+/** The name to show for a transaction: its permanent alias if one is saved, else the original. */
+export function displayTitle(
+  tx: Pick<Transaction, 'title'>,
+  aliases: Record<string, string>,
+): string {
+  return aliases[aliasKey(tx.title)] ?? tx.title;
+}
+
 /** The part of a transaction that counts on the owner (after removing a shared/debt part). */
 export function ownerAmount(tx: Transaction): number {
   if (tx.kind === 'debt' || tx.kind === 'internal') return 0;
@@ -173,10 +184,14 @@ export function parseBankMessage(
 const csvCell = (value: string | number): string =>
   `"${String(value).replace(/"/g, '""')}"`;
 
-export function transactionsToCsv(transactions: Transaction[]): string {
+export function transactionsToCsv(
+  transactions: Transaction[],
+  aliases: Record<string, string> = {},
+): string {
   const header = [
     'date',
     'title',
+    'display_title',
     'amount',
     'owner_amount',
     'kind',
@@ -190,6 +205,7 @@ export function transactionsToCsv(transactions: Transaction[]): string {
     [
       tx.date,
       tx.title,
+      displayTitle(tx, aliases),
       tx.amount,
       ownerAmount(tx),
       tx.kind,

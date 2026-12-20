@@ -63,6 +63,8 @@ export interface Obligation {
 }
 
 export interface LedgerState {
+  /** Permanent display aliases keyed by the original merchant/payee name (lowercased). */
+  aliases: Record<string, string>;
   settings: Settings;
   transactions: Transaction[];
   debtEntries: DebtEntry[];

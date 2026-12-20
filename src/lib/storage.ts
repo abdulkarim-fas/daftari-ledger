@@ -4,6 +4,7 @@ import type { LedgerState } from '../types';
 const STORAGE_KEY = 'daftari-ledger:v1';
 
 export const defaultState = (): LedgerState => ({
+  aliases: {},
   settings: {
     currency: 'SAR',
     monthlyIncome: 0,
@@ -27,7 +28,14 @@ export function loadState(): LedgerState {
     const fallback = defaultState();
     const settings = { ...fallback.settings, ...parsed.settings };
     if (!CURRENCIES.includes(settings.currency)) settings.currency = 'SAR';
+    const aliases: Record<string, string> = {};
+    if (parsed.aliases && typeof parsed.aliases === 'object') {
+      for (const [key, value] of Object.entries(parsed.aliases)) {
+        if (typeof value === 'string' && value.trim()) aliases[key] = value;
+      }
+    }
     return {
+      aliases,
       settings,
       transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
       debtEntries: Array.isArray(parsed.debtEntries) ? parsed.debtEntries : [],

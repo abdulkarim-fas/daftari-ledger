@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  aliasKey,
   debtBalances,
+  displayTitle,
   monthTotals,
   ownerAmount,
   parseBankMessage,
@@ -21,6 +23,7 @@ const tx = (partial: Partial<Transaction>): Transaction => ({
 });
 
 const emptyState = (): LedgerState => ({
+  aliases: {},
   settings: {
     currency: 'SAR',
     monthlyIncome: 0,
@@ -107,5 +110,14 @@ describe('transactionsToCsv', () => {
   it('escapes quotes in text fields', () => {
     const csv = transactionsToCsv([tx({ amount: 10, title: 'a "quoted" shop' })]);
     expect(csv).toContain('"a ""quoted"" shop"');
+  });
+});
+
+describe('merchant aliases', () => {
+  it('shows the permanent alias instead of the original name, case-insensitively', () => {
+    const aliases = { [aliasKey('Abdullah Laheq')]: 'محل ملك البطاطس' };
+    expect(displayTitle(tx({ title: 'Abdullah Laheq' }), aliases)).toBe('محل ملك البطاطس');
+    expect(displayTitle(tx({ title: 'abdullah laheq ' }), aliases)).toBe('محل ملك البطاطس');
+    expect(displayTitle(tx({ title: 'Other Shop' }), aliases)).toBe('Other Shop');
   });
 });
