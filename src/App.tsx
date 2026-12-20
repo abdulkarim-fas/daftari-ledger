@@ -79,7 +79,7 @@ const STRINGS = {
     transactionsCount: (count: number, amount: string) => `${count} عملية — ${amount}`,
     monthGoals: 'أهداف الشهر',
     editTransaction: 'تعديل عملية',
-    addTransaction: 'إضافة عملية',
+    addTransaction: 'إضافة عملية يدويًا',
     title: 'العنوان',
     titlePlaceholder: 'مثال: قهوة من مقهى الحي',
     aliasName: 'اسم بديل دائم (اختياري)',
@@ -103,7 +103,7 @@ const STRINGS = {
     saveEdit: 'حفظ التعديل',
     add: 'إضافة',
     cancel: 'إلغاء',
-    pasteBankMessage: 'لصق رسالة خصم بنكية',
+    pasteBankMessage: 'الصق رسالة الخصم — الأسرع',
     bankHelp: (threshold: string) =>
       `التحليل يتم محليًا في متصفحك. العمليات فوق ${threshold} والتحويلات تروح لقائمة المراجعة، والبنزين يُحسب التزامًا خارج الميزانية اليومية.`,
     bankPlaceholder: 'الصق نص رسالة الخصم هنا…',
@@ -357,7 +357,7 @@ const STRINGS = {
       `${count} transaction${count === 1 ? '' : 's'} — ${amount}`,
     monthGoals: 'Monthly goals',
     editTransaction: 'Edit transaction',
-    addTransaction: 'Add transaction',
+    addTransaction: 'Add a transaction manually',
     title: 'Title',
     titlePlaceholder: 'Example: coffee from the neighborhood café',
     aliasName: 'Permanent alias (optional)',
@@ -382,7 +382,7 @@ const STRINGS = {
     saveEdit: 'Save changes',
     add: 'Add',
     cancel: 'Cancel',
-    pasteBankMessage: 'Paste a bank debit message',
+    pasteBankMessage: 'Paste the debit message — fastest',
     bankHelp: (threshold: string) =>
       `Analysis happens locally in your browser. Transactions over ${threshold} and transfers go to the review list, and petrol counts as an obligation outside the daily budget.`,
     bankPlaceholder: 'Paste the debit message text here…',
@@ -1034,6 +1034,9 @@ export default function App() {
       needsReview: tx.status === 'review',
     });
     setTab('transactions');
+    window.setTimeout(() => {
+      document.getElementById('tx-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
   };
 
   const deleteTransaction = (id: string) => {
@@ -1312,6 +1315,14 @@ export default function App() {
       {tab === 'transactions' && (
         <section className="stack">
           <article className="card">
+            <h2>{t.pasteBankMessage}</h2>
+            <p className="muted">{t.bankHelp(money(state.settings.reviewThreshold))}</p>
+            <p className="muted">{t.shareHint}</p>
+            <textarea rows={4} value={bankText} onChange={(e) => setBankText(e.target.value)} placeholder={t.bankPlaceholder} />
+            <button className="primary" onClick={addBankMessage}>{t.analyzeAndAdd}</button>
+          </article>
+
+          <article className="card" id="tx-form-card">
             <h2>{editingTxId ? t.editTransaction : t.addTransaction}</h2>
             <form className="form-grid" onSubmit={submitTransaction}>
               <label>{t.title}<input value={txForm.title} onChange={(e) => setTxForm({ ...txForm, title: e.target.value })} placeholder={t.titlePlaceholder} /></label>
@@ -1356,14 +1367,6 @@ export default function App() {
                 {editingTxId && <button type="button" onClick={() => { setEditingTxId(null); setTxForm(emptyTxForm()); }}>{t.cancel}</button>}
               </div>
             </form>
-          </article>
-
-          <article className="card">
-            <h2>{t.pasteBankMessage}</h2>
-            <p className="muted">{t.bankHelp(money(state.settings.reviewThreshold))}</p>
-            <p className="muted">{t.shareHint}</p>
-            <textarea rows={4} value={bankText} onChange={(e) => setBankText(e.target.value)} placeholder={t.bankPlaceholder} />
-            <button className="primary" onClick={addBankMessage}>{t.analyzeAndAdd}</button>
           </article>
 
           {reviewTransactions.length > 0 && (
