@@ -268,3 +268,60 @@ input, select, textarea { min-width: 0; }
   .month-picker { min-width: 0; width: 100%; }
   .donut-wrap { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Welcome tour */
+.tour-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(4 20 17 / 62%);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+.tour-card {
+  position: relative;
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 26px;
+  padding: 34px 28px 26px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 35%);
+}
+.tour-card h2 { margin: 14px 0 10px; font-size: 1.55rem; }
+.tour-card p { line-height: 1.9; }
+.tour-skip {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 14px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+}
+.tour-icon {
+  width: 76px;
+  height: 76px;
+  margin: 6px auto 0;
+  display: grid;
+  place-items: center;
+  font-size: 2.4rem;
+  border-radius: 50%;
+  background: var(--track);
+}
+.tour-dots { display: flex; justify-content: center; gap: 7px; margin: 20px 0 6px; }
+.tour-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+.tour-dots span.active { width: 28px; background: var(--accent); }
+.tour-count { margin: 4px 0 16px; font-size: 0.9rem; }
+.tour-actions { justify-content: center; }
+.tour-actions button { padding: 0.65rem 1.4rem; }

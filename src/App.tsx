@@ -237,6 +237,40 @@ const STRINGS = {
     aboutOpenSource: 'المشروع مفتوح المصدر على GitHub:',
     aboutFeedback: 'للاقتراحات والشكاوي، افتح بلاغًا في GitHub Issues:',
     aboutVersion: (version: string) => `الإصدار ${version}`,
+    tourButton: 'جولة تعريفية',
+    tourSkip: 'تخطي الجولة',
+    tourBack: 'السابق',
+    tourNext: 'التالي',
+    tourStart: 'ابدأ من الصفر',
+    tourDemo: 'جرّب بيانات تجريبية',
+    tourStepOf: (step: number, total: number) => `الخطوة ${step} من ${total}`,
+    tourSteps: [
+      {
+        icon: '👋',
+        title: 'أهلًا بك في دفتري',
+        body: 'دفتر مصروفاتك الشخصي بالعربية والإنجليزية، بدون حساب وبدون خادم. كل بياناتك محفوظة في متصفحك فقط ولا تغادر جهازك.',
+      },
+      {
+        icon: '📊',
+        title: 'نظرة عامة على شهرك',
+        body: 'شوف ميزانيتك اليومية والمتبقي منها والمسموح لكل يوم، وتوزيع أقسام الشهر، ورسم مصروف كل يوم — وتقدر تسحب الرسم يمينًا ويسارًا.',
+      },
+      {
+        icon: '➕',
+        title: 'سجّل عملياتك',
+        body: 'أضف عملية يدويًا أو الصق رسالة خصم بنكية لتحليلها محليًا. العمليات الكبيرة والتحويلات تنتظر تصنيفك بدل ما تُحسب تلقائيًا، وتقدر تقسم المدفوع المشترك مع شخص آخر.',
+      },
+      {
+        icon: '🤝',
+        title: 'الديون والالتزامات',
+        body: 'تابع رصيد كل شخص: من عليه لك ومن عليك له، وسجّل التزاماتك الشهرية مثل البنزين والاشتراكات خارج ميزانيتك اليومية مع تذكير قبل الاستحقاق.',
+      },
+      {
+        icon: '🎯',
+        title: 'أهدافك وإعداداتك',
+        body: 'حدد أهداف الاستثمار والادخار والصدقة، وعدّل خطتك وعملتك من الإعدادات، وخذ نسخة احتياطية JSON. وتقدر تثبّت دفتري كتطبيق على جوالك ويشتغل بدون إنترنت.',
+      },
+    ],
   },
   en: {
     appName: 'Daftari',
@@ -456,6 +490,40 @@ const STRINGS = {
     aboutOpenSource: 'The project is open source on GitHub:',
     aboutFeedback: 'For suggestions and complaints, open an issue on GitHub Issues:',
     aboutVersion: (version: string) => `Version ${version}`,
+    tourButton: 'Guided tour',
+    tourSkip: 'Skip tour',
+    tourBack: 'Back',
+    tourNext: 'Next',
+    tourStart: 'Start from scratch',
+    tourDemo: 'Try demo data',
+    tourStepOf: (step: number, total: number) => `Step ${step} of ${total}`,
+    tourSteps: [
+      {
+        icon: '👋',
+        title: 'Welcome to Daftari',
+        body: 'Your personal expense ledger in Arabic and English, with no account and no server. All your data stays in your browser and never leaves your device.',
+      },
+      {
+        icon: '📊',
+        title: 'Your month at a glance',
+        body: 'See your daily budget, what is left, your allowance per day, how the month is split, and a per-day spending chart you can drag sideways.',
+      },
+      {
+        icon: '➕',
+        title: 'Record transactions',
+        body: 'Add a transaction manually or paste a bank debit message to parse it locally. Large spends and transfers wait for your classification instead of being counted automatically, and you can split a shared payment with someone else.',
+      },
+      {
+        icon: '🤝',
+        title: 'Debts and obligations',
+        body: 'Track each person’s balance — who owes you and whom you owe — and record monthly obligations like fuel and subscriptions outside your daily budget, with due-date reminders.',
+      },
+      {
+        icon: '🎯',
+        title: 'Goals and settings',
+        body: 'Set investment, savings and charity goals, adjust your plan and currency in Settings, and take a JSON backup. You can also install Daftari as an app and use it offline.',
+      },
+    ],
   },
 };
 
@@ -654,6 +722,51 @@ export default function App() {
     note: '',
   });
   const chartDrag = useRef<{ startX: number; startScroll: number } | null>(null);
+  const [tourStep, setTourStep] = useState(0);
+  const [tourOpen, setTourOpen] = useState<boolean>(() => {
+    try {
+      return (
+        localStorage.getItem('daftari-tour-done') !== '1' &&
+        state.transactions.length === 0 &&
+        state.monthlyEntries.length === 0
+      );
+    } catch {
+      return false;
+    }
+  });
+
+  const closeTour = () => {
+    setTourOpen(false);
+    setTourStep(0);
+    try {
+      localStorage.setItem('daftari-tour-done', '1');
+    } catch {
+      // Tour persistence is best-effort (e.g. storage unavailable).
+    }
+  };
+
+  const finishTour = (withDemo: boolean) => {
+    if (withDemo) {
+      if (
+        state.transactions.length > 0 &&
+        !window.confirm(t.confirmLoadDemo)
+      ) {
+        return;
+      }
+      setState(demoState());
+    }
+    closeTour();
+  };
+
+  useEffect(() => {
+    if (!tourOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeTour();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourOpen]);
 
   useEffect(() => saveState(state), [state]);
 
@@ -929,6 +1042,16 @@ export default function App() {
         </div>
         <div className="hero-actions">
           <div className="hero-toggles">
+            <button
+              type="button"
+              className="lang-toggle"
+              onClick={() => {
+                setTourStep(0);
+                setTourOpen(true);
+              }}
+            >
+              {`🧭 ${t.tourButton}`}
+            </button>
             <button
               type="button"
               className="lang-toggle"
@@ -1414,6 +1537,66 @@ export default function App() {
             <p className="muted">{t.aboutVersion('1.1.0')}</p>
           </article>
         </section>
+      )}
+
+      {tourOpen && (
+        <div className="tour-overlay" onClick={closeTour}>
+          <div
+            className="tour-card"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.tourButton}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button type="button" className="tour-skip" onClick={closeTour}>
+              {t.tourSkip} ✕
+            </button>
+            <div className="tour-icon" aria-hidden="true">
+              {t.tourSteps[tourStep].icon}
+            </div>
+            <h2>{t.tourSteps[tourStep].title}</h2>
+            <p>{t.tourSteps[tourStep].body}</p>
+            <div className="tour-dots" aria-hidden="true">
+              {t.tourSteps.map((step, index) => (
+                <span key={step.title} className={index === tourStep ? 'active' : ''} />
+              ))}
+            </div>
+            <p className="muted tour-count">
+              {t.tourStepOf(tourStep + 1, t.tourSteps.length)}
+            </p>
+            <div className="actions wrap tour-actions">
+              {tourStep > 0 && (
+                <button type="button" onClick={() => setTourStep(tourStep - 1)}>
+                  {t.tourBack}
+                </button>
+              )}
+              {tourStep < t.tourSteps.length - 1 ? (
+                <button
+                  type="button"
+                  className="primary"
+                  autoFocus
+                  onClick={() => setTourStep(tourStep + 1)}
+                >
+                  {t.tourNext}
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="primary"
+                    autoFocus
+                    onClick={() => finishTour(false)}
+                  >
+                    {t.tourStart}
+                  </button>
+                  <button type="button" onClick={() => finishTour(true)}>
+                    {t.tourDemo}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       <footer>
