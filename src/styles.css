@@ -47,7 +47,7 @@ label { display: block; font-weight: 600; }
 .hero p { max-width: 620px; color: #d7efea; }
 .eyebrow { letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; }
 .month-picker { min-width: 190px; }
-.month-picker input { border: 0; }
+.month-picker input { border: 0; color: #17312c; background: #fff; color-scheme: light; }
 .hero-actions { display: grid; gap: 12px; justify-items: end; }
 .lang-toggle {
   background: transparent;
@@ -85,7 +85,7 @@ label { display: block; font-weight: 600; }
 .donut-wrap { display: grid; grid-template-columns: 220px 1fr; gap: 24px; align-items: center; }
 .donut { width: 220px; max-width: 100%; }
 .donut-track { fill: none; stroke: #e5efec; stroke-width: 24; }
-.donut-total { font-size: 20px; font-weight: 800; fill: #17312c; }
+.donut-total { font-size: 16px; font-weight: 800; fill: #17312c; }
 .donut-caption { font-size: 13px; fill: #647a74; }
 .legend { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .legend li { display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; align-items: center; }
